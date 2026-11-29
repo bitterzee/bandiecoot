@@ -4873,7 +4873,7 @@ const KT_LL0=[0.5475,101.44], KT_K=[111314.9,110574];
 const ktXZ=(la,lo)=>[(lo-KT_LL0[1])*KT_K[0], -(la-KT_LL0[0])*KT_K[1]];
 // where everyone lived back then (neighbourhood level only)
 const KT_HOMES=[{n:'Herru',w:'Tampan',ll:[0.53933,101.40976]},{n:'Aries · Ferry · Fanny',w:'Kenari',ll:[0.58916,101.44385]},{n:'Ari',w:'Hibrida',ll:[0.59071,101.43671]},{n:'Aldo',w:'Meranti',ll:[0.59182,101.43816]},{n:'Aad',w:'Umban Sari',ll:[0.5784,101.4165]}];
-const KT_GO=[['kota','Seluruh kota'],['cendana','SMA Cendana'],['camp','Camp Rumbai'],['LM_Masjid_Raya_AnNur','An-Nur'],['LM_Jembatan_Siak_IV','Siak IV'],['LM_Jembatan_Siak_III','Siak III'],['LM_Kantor_Gubernur_Riau','Kantor Gubernur'],['LM_Perpustakaan_Soeman_HS','Soeman HS'],['LM_Menara_Dang_Merdu_BRK','Dang Merdu']];
+const KT_GO=[['kota','Seluruh kota'],['cendana','SMA Cendana'],['camp','Camp Rumbai'],['LM_Masjid_Raya_AnNur','An-Nur'],['LM_Jembatan_Siak_IV','Siak IV'],['LM_Jembatan_Siak_III','Siak III'],['LM_Kantor_Gubernur_Riau','Kantor Gubernur'],['LM_Perpustakaan_Soeman_HS','Soeman HS'],['LM_Menara_Dang_Merdu_BRK','Dang Merdu'],['LM_SKA_Mall','Mal SKA'],['LM_Living_World','Living World'],['LM_RSUD_Arifin_Achmad','RSUD Arifin Achmad'],['LM_Stadion_Kaharudin_Nasution','Stadion Rumbai']];
 const KT_LAYERS=[['lm','Tempat'],['di','Kelurahan'],['rd','Nama jalan'],['home','Rumah dulu'],['tree','Pohon']];
 const KT_PRIO={home:0,lm:1,rv:2,di:3,rd:4}, KT_LIM={home:30000,lm:5500,rv:7000,di:13000,rd:1600}, KT_LAYER={home:'home',lm:'lm',rv:'lm',di:'di',rd:'rd'};
 
@@ -5041,7 +5041,7 @@ function ktSetNight(on){ KT.night=on; const T=KT.T; if(!KT.scene) return;
   if(KT.lamps) KT.lamps.visible=on;
   (KT.lm||[]).forEach(m=>{ const n=m.name; let e=null;
     if(on){ if(n==='LM_Cable') e=[1,.85,.55,1.6]; else if(n==='LM_DomeGreen') e=[.15,.75,.35,.35]; else if(n==='LM_White'||n==='LM_Marble'||n==='LM_PylonWhite') e=[1,.9,.75,.22];
-      else if(/Glass|OfficeBands|LibraryBands/.test(n)) e=[.55,.8,.85,.35]; else if(n==='LM_Gold') e=[1,.8,.3,.8]; else if(n==='LM_SteelArch') e=[.6,.75,1,.25]; }
+      else if(/Glass|OfficeBands|LibraryBands|HospitalBands|HotelBands/.test(n)) e=[.55,.8,.85,.35]; else if(n==='LM_StadiumSeats'||n==='LM_Pitch') e=[.55,.7,.45,.12]; else if(n==='LM_MalayYellow') e=[1,.75,.2,.6]; else if(n==='LM_Gold') e=[1,.8,.3,.8]; else if(n==='LM_SteelArch') e=[.6,.75,1,.25]; }
     if(e){ m.emissive.setRGB(e[0],e[1],e[2]); m.emissiveIntensity=e[3]; } else if(m.userData.e0){ m.emissive.copy(m.userData.e0); m.emissiveIntensity=1; } });
   const b=$('#ktNight'); if(b){ b.textContent=on?'☀':'☾'; b.setAttribute('aria-label',on?'Siang':'Malam'); }
   KT.dirty=true; }
