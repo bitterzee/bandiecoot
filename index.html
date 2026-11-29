@@ -512,6 +512,34 @@ body.gaming{overflow:hidden}
 .kmSlider{width:100%;accent-color:var(--navy);margin:6px 0 2px}
 .kmLsw{width:24px;height:24px}
 .kmGrp{width:100%;font-family:Anton,Impact,sans-serif;font-size:13px;text-transform:uppercase;letter-spacing:.5px;margin-top:4px}
+
+/* ---- Kota 3D ---- */
+.ktFrame{position:relative;background:#c6d9e4;box-shadow:5px 5px 0 var(--navy);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.ktFrame canvas{display:block;touch-action:none}
+.ktFrame.full{position:fixed;inset:0;z-index:60;box-shadow:none}
+body.ktNoScroll{overflow:hidden}
+.ktLabels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.ktL{position:absolute;left:0;top:0;white-space:nowrap;display:none;will-change:transform}
+.k-lm,.k-home{pointer-events:auto;cursor:pointer}
+.k-lm{font:700 11px/1.3 'Space Mono',monospace;color:#151412;background:var(--paper);border:2px solid #151412;padding:1px 6px;box-shadow:2px 2px 0 var(--navy)}
+.k-lm::after,.k-home::after{content:'';position:absolute;left:50%;top:100%;width:2px;height:var(--st,9px);margin-left:-1px;background:#151412}
+.k-home{font-family:Bangers,Anton,Impact,sans-serif;background:var(--mustard);color:#141414;border:2px solid #141414;padding:2px 8px 1px;box-shadow:2px 2px 0 #141414;text-align:center;line-height:1.05}
+.k-home b{display:block;font-weight:400;font-size:15px;letter-spacing:.5px}.k-home small{display:block;font:10px 'Space Mono',monospace}
+.k-di{font:15px/1 Anton,Impact,sans-serif;letter-spacing:1.5px;color:#fff;text-shadow:0 0 3px rgba(0,0,0,.8),0 1px 2px rgba(0,0,0,.6)}
+.k-rd{font:700 10px/1 'Space Mono',monospace;color:#fff;text-shadow:0 0 3px #000,0 0 2px #000}
+.k-rv{font:14px/1 'Special Elite',monospace;letter-spacing:4px;color:#eef8ff;text-shadow:0 0 4px #0b3a55}
+.ktLoad{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(15,14,12,.74);color:var(--paper);font-family:'Special Elite',monospace;text-align:center;padding:20px}
+.ktLoad.retry{cursor:pointer}
+.ktBar{width:min(240px,70%);height:12px;border:2px solid var(--paper)}.ktBar i{display:block;height:100%;width:0;background:var(--mustard);transition:width .2s}
+.ktTools{position:absolute;right:8px;top:8px;z-index:2;display:flex;flex-direction:column;gap:8px}
+.ktTools button{width:44px;height:44px;padding:0;font-size:20px;line-height:1}
+.ktGo{position:absolute;left:0;right:0;bottom:0;z-index:2;display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;scrollbar-width:none;padding:22px 8px 8px;background:linear-gradient(transparent,rgba(15,14,12,.45))}
+.ktGo::-webkit-scrollbar{display:none}.ktGo button{flex:none;min-height:36px}
+.ktFrame.full .ktTools{top:calc(8px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right))}
+.ktFrame.full .ktGo{padding-bottom:calc(8px + env(safe-area-inset-bottom));padding-left:calc(8px + env(safe-area-inset-left))}
+.ktLayers{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 0}
+.ktLayers button{font-size:12px;padding:6px 9px;text-transform:none;font-family:'Space Mono',monospace;letter-spacing:0;min-height:36px}
+.ktLayers button.sel{background:var(--navy);color:var(--mustard)}
 </style>
 </head>
 <body>
@@ -534,6 +562,7 @@ body.gaming{overflow:hidden}
     <div class="snav" data-g="kenangan">
       <button id="tabNosBtn" class="sel">Peta</button>
       <button id="tabMomBtn">Momen</button>
+      <button id="tabKotaBtn">Kota 3D</button>
     </div>
     <div class="snav" data-g="seru" hidden>
       <button id="tabRelayBtn">Studio</button>
@@ -668,6 +697,24 @@ body.gaming{overflow:hidden}
       <div class="suzSign"><span>SUZUYA</span><small>toserba · lantai 1 sampai 3</small></div>
       <p class="sub">Isi kamarmu di sini. Uangnya dari Kuis Mingguan: tiap poin kuis jadi Rp 100. Nggak ikut kuis, nggak bisa belanja.</p>
       <div id="suzBox"></div>
+    </div>
+  </section>
+
+  <section id="tabKota" hidden>
+    <div class="panel">
+      <span class="tape corner">pekanbaru · skala 1:1</span>
+      <h2>Kota 3D</h2>
+      <p class="sub">Pekanbaru dari atas: Sudirman, Sungai Siak, sampai Camp Rumbai. Tap nama tempat buat terbang ke sana.</p>
+      <div class="ktFrame" id="ktFrame">
+        <canvas id="ktCv"></canvas>
+        <div class="ktLabels" id="ktLabels"></div>
+        <div class="ktTools"><button class="small" id="ktFull" aria-label="Layar penuh">⤢</button><button class="small" id="ktHome" aria-label="Lihat seluruh kota">⌂</button></div>
+        <div class="tmChips ktGo" id="ktGo"></div>
+        <div class="ktLoad" id="ktLoad"><b id="ktLoadT">Memuat kota…</b><div class="ktBar" id="ktBar"><i id="ktBarI"></i></div><span id="ktPct"></span></div>
+      </div>
+      <div class="ktLayers" id="ktLayers"></div>
+      <p class="hint" style="margin:10px 0 0">Satu jari geser, dua jari cubit buat zoom dan putar. Sekitar 19 MB, dimuat sekali.</p>
+      <p class="hint" style="margin:2px 0 0;font-size:10px">Data: © OpenStreetMap contributors (ODbL), Microsoft Global ML Building Footprints (ODbL), NASA SRTM. Landmark dimodel dari data publik, bukan replika persis.</p>
     </div>
   </section>
 
@@ -4820,9 +4867,117 @@ $('#tabKamar').addEventListener('click',e=>{
   kmSave(room); renderKamar();
 });
 
+/* ---- Kota 3D: Pekanbaru model, made in Blender (Pekanbaru_Replica.blend → models/pekanbaru.glb + models/pekanbaru_labels.json) ---- */
+const KT={ready:false,loading:false,failed:false,show:{lm:true,di:true,rd:false,home:true},labels:[],ordered:[],targets:{},dirty:true,fly:null,w:360,h:400};
+const KT_LL0=[0.5475,101.44], KT_K=[111314.9,110574];
+const ktXZ=(la,lo)=>[(lo-KT_LL0[1])*KT_K[0], -(la-KT_LL0[0])*KT_K[1]];
+// where everyone lived back then (neighbourhood level only)
+const KT_HOMES=[{n:'Herru',w:'Tampan',ll:[0.53933,101.40976]},{n:'Aries · Ferry · Fanny',w:'Kenari',ll:[0.58916,101.44385]},{n:'Ari',w:'Hibrida',ll:[0.59071,101.43671]},{n:'Aldo',w:'Meranti',ll:[0.59182,101.43816]},{n:'Aad',w:'Umban Sari',ll:[0.5784,101.4165]}];
+const KT_GO=[['kota','Seluruh kota'],['cendana','SMA Cendana'],['camp','Camp Rumbai'],['LM_Masjid_Raya_AnNur','An-Nur'],['LM_Jembatan_Siak_IV','Siak IV'],['LM_Jembatan_Siak_III','Siak III'],['LM_Kantor_Gubernur_Riau','Kantor Gubernur'],['LM_Perpustakaan_Soeman_HS','Soeman HS'],['LM_Menara_Dang_Merdu_BRK','Dang Merdu']];
+const KT_LAYERS=[['lm','Tempat'],['di','Kelurahan'],['rd','Nama jalan'],['home','Rumah dulu']];
+const KT_PRIO={home:0,lm:1,rv:2,di:3,rd:4}, KT_LIM={home:30000,lm:5500,rv:7000,di:13000,rd:1600}, KT_LAYER={home:'home',lm:'lm',rv:'lm',di:'di',rd:'rd'};
+
+function renderKota(){
+  $('#ktGo').innerHTML=KT_GO.map(([k,t])=>`<button class="small" data-ktgo="${k}">${esc(t)}</button>`).join('');
+  $('#ktLayers').innerHTML=KT_LAYERS.map(([k,t])=>`<button class="small ${KT.show[k]?'sel':''}" data-ktl="${k}" aria-pressed="${KT.show[k]}">${esc(t)}</button>`).join('');
+  ktInit(); if(KT.ready){ ktSize(); KT.dirty=true; }
+}
+function ktMsg(text,frac,retry){ const L=$('#ktLoad'); if(text==null){ L.hidden=true; return; }
+  L.hidden=false; $('#ktLoadT').textContent=text; $('#ktBar').hidden=retry||frac==null&&!/MB/.test(text); $('#ktBarI').style.width=frac==null?'100%':Math.round(frac*100)+'%';
+  $('#ktPct').textContent=frac==null?'':Math.round(frac*100)+'%'; L.classList.toggle('retry',!!retry); }
+function ktInit(){
+  if(KT.ready||KT.loading) return; KT.loading=true; KT.failed=false; ktMsg('Memuat kota…',0);
+  Promise.all([import('three'),import('three/addons/controls/MapControls.js'),import('three/addons/loaders/GLTFLoader.js'),import('three/addons/libs/meshopt_decoder.module.js')])
+  .then(([T,MC,GL,MO])=>{
+    if(!KT.R){
+      const cv=$('#ktCv'); const R=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
+      R.outputColorSpace=T.SRGBColorSpace; R.toneMapping=T.NeutralToneMapping; R.toneMappingExposure=1.0;
+      const scene=new T.Scene(), sky=new T.Color(0xc6d9e4); scene.background=sky; scene.fog=new T.Fog(sky,5000,18000);
+      const cam=new T.PerspectiveCamera(45,1,3,40000);
+      scene.add(new T.HemisphereLight(0xe4f0ff,0x4c5a3c,1.7)); const sun=new T.DirectionalLight(0xfff0d8,2.3); sun.position.set(-3000,5000,2000); scene.add(sun);
+      const ctl=new MC.MapControls(cam,cv); ctl.enableDamping=true; ctl.dampingFactor=.12; ctl.screenSpacePanning=false;
+      ctl.maxPolarAngle=1.38; ctl.minDistance=40; ctl.maxDistance=15000; ctl.zoomToCursor=true;
+      ctl.addEventListener('change',()=>{ KT.dirty=true; }); ctl.addEventListener('start',()=>{ KT.fly=null; });
+      Object.assign(KT,{T,R,scene,cam,ctl,ray:new T.Raycaster(),v:new T.Vector3(),v2:new T.Vector3()});
+      ktSize(); ktHome(true);
+    }
+    const gl=new GL.GLTFLoader(); gl.setMeshoptDecoder(MO.MeshoptDecoder);
+    return Promise.all([fetch('models/pekanbaru_labels.json').then(r=>{ if(!r.ok) throw new Error('labels '+r.status); return r.json(); }),
+      new Promise((ok,no)=>gl.load('models/pekanbaru.glb',ok,p=>{ if(p.total) ktMsg('Memuat kota…',p.loaded/p.total); else ktMsg('Memuat kota… '+(p.loaded/1e6).toFixed(1)+' MB',null); },no))]);
+  })
+  .then(([L,g])=>{
+    const {scene}=KT;
+    g.scene.traverse(o=>{ if(o.isMesh){ o.matrixAutoUpdate=false; o.updateMatrix(); if(o.material&&o.material.name==='Water_Mat'){ o.material.roughness=.12; o.material.metalness=.15; } } });
+    scene.add(g.scene); g.scene.updateMatrixWorld(true); KT.terrain=g.scene.getObjectByName('Pekanbaru_Terrain');
+    (L.targets||[]).forEach(t=>{ KT.targets[t.id]=t; });
+    const homes=KT_HOMES.map(h=>{ const [x,z]=ktXZ(h.ll[0],h.ll[1]); return {t:'home',n:h.n,w:h.w,p:[x,ktGround(x,z)+28,z]}; });
+    KT.labels=(L.labels||[]).filter(l=>l&&Array.isArray(l.p)&&KT_PRIO[l.t]!=null).concat(homes);
+    const box=$('#ktLabels');
+    box.innerHTML=KT.labels.map((l,i)=>`<div class="ktL k-${l.t}" data-kti="${i}"${l.t==='lm'||l.t==='home'?' role="button" tabindex="0"':''}>${l.t==='home'?`<b>${esc(l.n)}</b><small>${esc(l.w)}</small>`:esc(l.n)}</div>`).join('');
+    KT.labels.forEach((l,i)=>{ l.el=box.children[i]; l.vis=false; l.bw=Math.round(String(l.n).length*(l.t==='di'?8.5:l.t==='rd'?6.2:6.9)+16); l.bh=l.t==='home'?36:l.t==='di'?18:20; });
+    KT.ordered=KT.labels.slice().sort((a,b)=>KT_PRIO[a.t]-KT_PRIO[b.t]);
+    KT.ready=true; KT.loading=false; ktMsg(null); KT.dirty=true; ktLoop();
+  })
+  .catch(e=>{ console.warn('kota 3D unavailable',e); KT.loading=false; KT.failed=true; ktMsg('Kota gagal dimuat. Tap di sini buat coba lagi.',null,true); });
+}
+function ktGround(x,z){ const {ray,v,v2,terrain}=KT; if(!terrain) return 10; v.set(x,3000,z); v2.set(0,-1,0); ray.set(v,v2); const h=ray.intersectObject(terrain,false)[0]; return h?h.point.y:10; }
+function ktSize(){ if(!KT.R) return; const fr=$('#ktFrame'), full=fr.classList.contains('full');
+  const w=fr.clientWidth||360, h=full?(window.innerHeight||fr.clientHeight):Math.round(Math.min(w*1.12,(window.innerHeight||700)*.66));
+  KT.R.setPixelRatio(Math.min(1.75,devicePixelRatio||1)); KT.R.setSize(w,h,false); const cv=KT.R.domElement; cv.style.width=w+'px'; cv.style.height=h+'px';
+  KT.cam.aspect=w/h; KT.cam.updateProjectionMatrix(); KT.w=w; KT.h=h; KT.dirty=true; }
+window.addEventListener('resize',()=>{ if(KT.R) ktSize(); });
+function ktHome(instant){ const p=[1900,5600,9300], q=[350,0,900];
+  if(instant||!KT.ready){ KT.cam.position.set(...p); KT.ctl.target.set(...q); KT.ctl.update(); KT.dirty=true; return; }
+  ktFlyRaw(p,q); }
+function ktFlyRaw(p,q){ const {T,cam,ctl}=KT; KT.fly={t0:performance.now(),dur:1400,p0:cam.position.clone(),q0:ctl.target.clone(),p1:new T.Vector3(...p),q1:new T.Vector3(...q)}; KT.dirty=true; }
+function ktFlyTo(c,s){ const d=Math.max(s*1.8,320), n=Math.hypot(.35,.62,.7); ktFlyRaw([c[0]+.35/n*d,c[1]+.62/n*d,c[2]+.7/n*d],c); }
+function ktFlyStep(){ const f=KT.fly, k=Math.min(1,(performance.now()-f.t0)/f.dur), e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+  KT.cam.position.lerpVectors(f.p0,f.p1,e); KT.cam.position.y+=Math.sin(Math.PI*e)*Math.min(1400,f.p0.distanceTo(f.p1)*.22);
+  KT.ctl.target.lerpVectors(f.q0,f.q1,e); KT.dirty=true; if(k>=1) KT.fly=null; }
+function ktGo(k){ if(!KT.ready) return;
+  if(k==='kota') return ktHome();
+  if(k==='cendana'){ const l=KT.labels.find(x=>x.t==='lm'&&/SMA Cendana/.test(x.n)); if(l) ktFlyTo([l.p[0],l.p[1]-50,l.p[2]],260); return; }
+  if(k==='camp'){ const hs=KT.labels.filter(x=>x.t==='home'&&/Kenari|Hibrida|Meranti/.test(x.w)); if(!hs.length) return;
+    const c=[0,1,2].map(i=>hs.reduce((a,h)=>a+h.p[i],0)/hs.length); return ktFlyTo([c[0],c[1]-28,c[2]],950); }
+  const t=KT.targets[k]; if(t) ktFlyTo(t.c,t.s); }
+function ktFull(on){ const fr=$('#ktFrame'); if(!fr) return; fr.classList.toggle('full',on); document.body.classList.toggle('ktNoScroll',on);
+  const b=$('#ktFull'); b.textContent=on?'✕':'⤢'; b.setAttribute('aria-label',on?'Tutup layar penuh':'Layar penuh'); ktSize(); }
+function ktLoop(){ if(!KT.ready) return; const on=curTab()==='kota'&&!document.hidden;
+  if(on){ if(KT.fly) ktFlyStep(); const moved=KT.ctl.update(); if(moved||KT.dirty){ KT.R.render(KT.scene,KT.cam); ktPlace(); KT.dirty=false; } }
+  requestAnimationFrame(ktLoop); }
+// project the labels; nearer and more important ones win, overlapping ones hide
+function ktPlace(){ const {cam,v,v2,w,h}=KT, cp=cam.position, taken=[];
+  for(const l of KT.ordered){ let show=KT.show[KT_LAYER[l.t]];
+    if(show){ v.set(l.p[0],l.p[1],l.p[2]); const d=v.distanceTo(cp); show=d<KT_LIM[l.t]&&!(l.t==='di'&&d<420); }
+    let x=0,y=0,ang=0;
+    if(show){ v.project(cam); show=v.z<1&&Math.abs(v.x)<1.08&&Math.abs(v.y)<1.08; x=(v.x+1)/2*w; y=(1-v.y)/2*h; }
+    let stem=9;
+    if(show){ const cx=x-l.bw/2, cy=(l.t==='lm'||l.t==='home')?y-l.bh-9:y-l.bh/2, r=[cx-3,cy-3,cx+l.bw+3,cy+l.bh+3];
+      const hit=()=>taken.some(q=>r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1]);
+      if(l.t==='home'){ for(let k=0;k<4&&hit();k++){ r[1]-=l.bh+6; r[3]-=l.bh+6; stem+=l.bh+6; } taken.push(r); }   // stack friends' pins instead of hiding them
+      else if(hit()) show=false; else taken.push(r);
+      if(show&&(l.t==='rd'||l.t==='rv')&&l.r!=null){ v2.set(l.p[0]+Math.cos(l.r)*30,l.p[1],l.p[2]-Math.sin(l.r)*30).project(cam);
+        ang=Math.atan2(-(v2.y-v.y)*h,(v2.x-v.x)*w); if(ang>Math.PI/2) ang-=Math.PI; if(ang<-Math.PI/2) ang+=Math.PI; } }
+    if(show!==l.vis){ l.el.style.display=show?'block':'none'; l.vis=show; }
+    if(show) { l.el.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,${l.t==='lm'||l.t==='home'?`calc(-100% - ${stem}px)`:'-50%'})${ang?` rotate(${ang.toFixed(3)}rad)`:''}`;
+      if(l.t==='home'&&l.stem!==stem){ l.el.style.setProperty('--st',stem+'px'); l.stem=stem; } }
+  } }
+$('#tabKota').addEventListener('click',e=>{
+  const b=e.target.closest('[data-ktgo],[data-ktl],[data-kti],#ktFull,#ktHome,#ktLoad'); if(!b) return;
+  if(b.id==='ktLoad'){ if(KT.failed) ktInit(); return; }
+  if(b.id==='ktFull') return ktFull(!$('#ktFrame').classList.contains('full'));
+  if(b.id==='ktHome') return KT.ready&&ktHome();
+  if(b.dataset.ktl){ const k=b.dataset.ktl; KT.show[k]=!KT.show[k]; b.classList.toggle('sel',KT.show[k]); b.setAttribute('aria-pressed',KT.show[k]); KT.dirty=true; return; }
+  if(b.dataset.ktgo) return ktGo(b.dataset.ktgo);
+  if(b.dataset.kti){ const l=KT.labels[+b.dataset.kti]; if(l&&(l.t==='lm'||l.t==='home')) ktFlyTo([l.p[0],l.p[1]-(l.t==='home'?28:45),l.p[2]],l.t==='home'?300:200); }
+});
+$('#tabKota').addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.kti){ e.preventDefault(); e.target.click(); }
+  if(e.key==='Escape'&&$('#ktFrame').classList.contains('full')) ktFull(false); });
+document.addEventListener('visibilitychange',()=>{ KT.dirty=true; });
+
 /* =================== TABS =================== */
-const TABS={cito:['#tabCito','#tabCitoBtn','cito'],kuis:['#tabKuis','#tabKuisBtn','kuis'],tamiya:['#tabTamiya','#tabTamiyaBtn','tamiya'],kamar:['#tabKamar','#tabKamarBtn','kamar'],suzuya:['#tabSuzuya','#tabSuzuyaBtn','suzuya'],james:['#tabJames','#tabJamesBtn','jamesbon'],relay:['#tabRelay','#tabRelayBtn','jam'],moments:['#tabMoments','#tabMomBtn','momen'],nostalgia:['#tabNostalgia','#tabNosBtn','nostalgia']};
-const TAB_GROUP={nostalgia:'kenangan',moments:'kenangan',tamiya:'seru',kamar:'seru',suzuya:'seru',relay:'seru',kuis:'seru',cito:'ngobrol',james:'ngobrol'};
+const TABS={kota:['#tabKota','#tabKotaBtn','kota'],cito:['#tabCito','#tabCitoBtn','cito'],kuis:['#tabKuis','#tabKuisBtn','kuis'],tamiya:['#tabTamiya','#tabTamiyaBtn','tamiya'],kamar:['#tabKamar','#tabKamarBtn','kamar'],suzuya:['#tabSuzuya','#tabSuzuyaBtn','suzuya'],james:['#tabJames','#tabJamesBtn','jamesbon'],relay:['#tabRelay','#tabRelayBtn','jam'],moments:['#tabMoments','#tabMomBtn','momen'],nostalgia:['#tabNostalgia','#tabNosBtn','nostalgia']};
+const TAB_GROUP={nostalgia:'kenangan',moments:'kenangan',kota:'kenangan',tamiya:'seru',kamar:'seru',suzuya:'seru',relay:'seru',kuis:'seru',cito:'ngobrol',james:'ngobrol'};
 const LAST_IN_GROUP={kenangan:'nostalgia',seru:'relay',ngobrol:'cito'};
 function switchTab(t){
   if(!TABS[t]) t='nostalgia';
@@ -4831,6 +4986,7 @@ function switchTab(t){
   if(t!=='tamiya'&&TAM.running){ cancelAnimationFrame(TAM.raf); TAM.running=false; tmSound(false); }
   if(t!=='kuis'&&QZ.play){ cancelAnimationFrame(QZ.raf); clearTimeout(QZ.timeout); QZ.play=null; }
   if(t!=='kuis') QZ.review=null;
+  if(t!=='kota'&&document.body.classList.contains('ktNoScroll')) ktFull(false);
   stopSeq(); if(G.running) quitGame(); if(WALK.on){ WALK.on=false; showDialog(null); }
   for(const k in TABS){ $(TABS[k][0]).hidden=k!==t; $(TABS[k][1]).classList.toggle('sel',k===t); }
   const grp=TAB_GROUP[t]; LAST_IN_GROUP[grp]=t;
@@ -4841,6 +4997,7 @@ function switchTab(t){
   else if(t==='james') renderJames();
   else if(t==='tamiya') renderTamiya();
   else if(t==='kamar') renderKamar();
+  else if(t==='kota') renderKota();
   else if(t==='suzuya') renderSuzuya();
   else if(t==='kuis') renderKuis();
   else if(t==='cito'){ CITO.drawn=false; renderCito(); }
@@ -4848,13 +5005,14 @@ function switchTab(t){
   try{ history.replaceState(null,'','#'+TABS[t][2]); }catch(e){}
   window.scrollTo({top:0});
 }
-const tabFromHash=()=>({'#cito':'cito','#kuis':'kuis','#kereta':'tamiya','#tamiya':'tamiya','#kamar':'kamar','#suzuya':'suzuya','#jamesbon':'james','#estafet':'relay','#jam':'relay','#momen':'moments'})[location.hash]||'nostalgia';
+const tabFromHash=()=>({'#kota':'kota','#cito':'cito','#kuis':'kuis','#kereta':'tamiya','#tamiya':'tamiya','#kamar':'kamar','#suzuya':'suzuya','#jamesbon':'james','#estafet':'relay','#jam':'relay','#momen':'moments'})[location.hash]||'nostalgia';
 $('#tabRelayBtn').onclick=()=>switchTab('relay');
 $('#tabMomBtn').onclick=()=>switchTab('moments');
 $('#tabNosBtn').onclick=()=>switchTab('nostalgia');
 $('#tabJamesBtn').onclick=()=>switchTab('james');
 $('#tabTamiyaBtn').onclick=()=>switchTab('tamiya');
 $('#tabKamarBtn').onclick=()=>switchTab('kamar');
+$('#tabKotaBtn').onclick=()=>switchTab('kota');
 $('#tabSuzuyaBtn').onclick=()=>switchTab('suzuya');
 $('#tabKuisBtn').onclick=()=>switchTab('kuis');
 $('#tabCitoBtn').onclick=()=>switchTab('cito');

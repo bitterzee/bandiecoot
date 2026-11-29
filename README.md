@@ -1,7 +1,7 @@
 # Bandiecoot
 
 A private web app for the 7 members of Bandiecoot (Cendana Rumbai, class of 2004):
-pixel maps of Camp Rumbai and SMP/SMA Cendana, shared photo moments, the Jamesbon Room
+pixel maps of Camp Rumbai and SMP/SMA Cendana, a 3D model of Pekanbaru (Kota 3D), shared photo moments, the Jamesbon Room
 (end-to-end encrypted stories), the band studio with relay jam and a rhythm game.
 
 Static site (one `index.html`, no build) + Supabase (auth, Postgres, storage, realtime), hosted on Vercel.
@@ -22,6 +22,7 @@ Static site (one `index.html`, no build) + Supabase (auth, Postgres, storage, re
 | `config.js` | Supabase URL and public anon key. |
 | `supabase/migrations/` | Schema: members/invites, `items` (all shared data), `media` bucket, RLS. |
 | `api/bike.mjs` | Kereta Den's "Bengkel Claude": members ask Claude for small changes to the shared bike (needs `ANTHROPIC_API_KEY` in Vercel; 15 per person per day). |
+| `models/pekanbaru.glb`, `models/pekanbaru_labels.json` | Kota 3D: Pekanbaru centre + Rumbai (~82k buildings, roads, Sungai Siak, landmark models), built in Blender from OpenStreetMap, Microsoft building footprints and SRTM; meshopt-compressed with gltfpack. Loaded only when the tab opens. |
 | `vercel.json` | Static hosting config and headers. |
 | `.github/workflows/database.yml` | Applies new migrations on merge to `main`. |
 
