@@ -713,7 +713,7 @@ body.ktNoScroll{overflow:hidden}
         <div class="ktLoad" id="ktLoad"><b id="ktLoadT">Memuat kota…</b><div class="ktBar" id="ktBar"><i id="ktBarI"></i></div><span id="ktPct"></span></div>
       </div>
       <div class="ktLayers" id="ktLayers"></div>
-      <p class="hint" style="margin:10px 0 0">Satu jari geser, dua jari cubit buat zoom dan putar. Sekitar 20 MB, dimuat sekali. Tombol ☾ buat lihat Pekanbaru malam hari.</p>
+      <p class="hint" style="margin:10px 0 0">Satu jari geser, dua jari cubit buat zoom dan putar. Sekitar 21 MB, dimuat sekali. Tombol ☾ buat lihat Pekanbaru malam hari.</p>
       <p class="hint" style="margin:2px 0 0;font-size:10px">Data: © OpenStreetMap contributors (ODbL), Microsoft Global ML Building Footprints (ODbL), NASA SRTM. Landmark dimodel dari data publik, bukan replika persis.</p>
     </div>
   </section>
@@ -4868,13 +4868,13 @@ $('#tabKamar').addEventListener('click',e=>{
 });
 
 /* ---- Kota 3D: Pekanbaru model, made in Blender (Pekanbaru_Replica.blend → models/pekanbaru.glb + models/pekanbaru_labels.json) ---- */
-const KT={ready:false,loading:false,failed:false,show:{lm:true,di:true,rd:false,home:true,tree:true},labels:[],ordered:[],targets:{},dirty:true,fly:null,w:360,h:400};
+const KT={ready:false,loading:false,failed:false,show:{lm:true,di:true,rd:false,home:true,tree:true,traffic:true},labels:[],ordered:[],targets:{},dirty:true,fly:null,w:360,h:400};
 const KT_LL0=[0.5475,101.44], KT_K=[111314.9,110574];
 const ktXZ=(la,lo)=>[(lo-KT_LL0[1])*KT_K[0], -(la-KT_LL0[0])*KT_K[1]];
 // where everyone lived back then (neighbourhood level only)
 const KT_HOMES=[{n:'Herru',w:'Tampan',ll:[0.53933,101.40976]},{n:'Aries · Ferry · Fanny',w:'Kenari',ll:[0.58916,101.44385]},{n:'Ari',w:'Hibrida',ll:[0.59071,101.43671]},{n:'Aldo',w:'Meranti',ll:[0.59182,101.43816]},{n:'Aad',w:'Umban Sari',ll:[0.5784,101.4165]}];
 const KT_GO=[['kota','Seluruh kota'],['cendana','SMA Cendana'],['camp','Camp Rumbai'],['LM_Masjid_Raya_AnNur','An-Nur'],['LM_Jembatan_Siak_IV','Siak IV'],['LM_Jembatan_Siak_III','Siak III'],['LM_Kantor_Gubernur_Riau','Kantor Gubernur'],['LM_Perpustakaan_Soeman_HS','Soeman HS'],['LM_Menara_Dang_Merdu_BRK','Dang Merdu'],['LM_SKA_Mall','Mal SKA'],['LM_Living_World','Living World'],['LM_RSUD_Arifin_Achmad','RSUD Arifin Achmad'],['LM_Stadion_Kaharudin_Nasution','Stadion Rumbai']];
-const KT_LAYERS=[['lm','Tempat'],['di','Kelurahan'],['rd','Nama jalan'],['home','Rumah dulu'],['tree','Pohon']];
+const KT_LAYERS=[['lm','Tempat'],['di','Kelurahan'],['rd','Nama jalan'],['home','Rumah dulu'],['tree','Pohon'],['traffic','Lalu lintas']];
 const KT_PRIO={home:0,lm:1,rv:2,di:3,rd:4}, KT_LIM={home:30000,lm:5500,rv:7000,di:13000,rd:1600}, KT_LAYER={home:'home',lm:'lm',rv:'lm',di:'di',rd:'rd'};
 
 function renderKota(){
@@ -4916,7 +4916,7 @@ function ktInit(){
     box.innerHTML=KT.labels.map((l,i)=>`<div class="ktL k-${l.t}" data-kti="${i}"${l.t==='lm'||l.t==='home'?' role="button" tabindex="0"':''}>${l.t==='home'?`<b>${esc(l.n)}</b><small>${esc(l.w)}</small>`:esc(l.n)}</div>`).join('');
     KT.labels.forEach((l,i)=>{ l.el=box.children[i]; l.vis=false; l.bw=Math.round(String(l.n).length*(l.t==='di'?8.5:l.t==='rd'?6.2:6.9)+16); l.bh=l.t==='home'?36:l.t==='di'?18:20; });
     KT.ordered=KT.labels.slice().sort((a,b)=>KT_PRIO[a.t]-KT_PRIO[b.t]);
-    KT.ready=true; KT.loading=false; ktMsg(null); ktSetNight(ktIsNightPku()); ktTrees(); KT.dirty=true; ktLoop();
+    KT.ready=true; KT.loading=false; ktMsg(null); ktSetNight(ktIsNightPku()); ktTrees(); ktStreet(); ktCover(); KT.dirty=true; ktLoop();
   })
   .catch(e=>{ console.warn('kota 3D unavailable',e); KT.loading=false; KT.failed=true; ktMsg('Kota gagal dimuat. Tap di sini buat coba lagi.',null,true); });
 }
@@ -4968,7 +4968,7 @@ $('#tabKota').addEventListener('click',e=>{
   if(b.id==='ktFull') return ktFull(!$('#ktFrame').classList.contains('full'));
   if(b.id==='ktHome') return KT.ready&&ktHome();
   if(b.id==='ktNight') return KT.ready&&ktSetNight(!KT.night);
-  if(b.dataset.ktl){ const k=b.dataset.ktl; KT.show[k]=!KT.show[k]; if(k==='tree'&&KT.trees) KT.trees.visible=KT.show.tree; b.classList.toggle('sel',KT.show[k]); b.setAttribute('aria-pressed',KT.show[k]); KT.dirty=true; return; }
+  if(b.dataset.ktl){ const k=b.dataset.ktl; KT.show[k]=!KT.show[k]; if(k==='tree'&&KT.trees) KT.trees.visible=KT.show.tree; if(k==='traffic'&&KT.traffic) KT.traffic.visible=KT.show.traffic; b.classList.toggle('sel',KT.show[k]); b.setAttribute('aria-pressed',KT.show[k]); KT.dirty=true; return; }
   if(b.dataset.ktgo) return ktGo(b.dataset.ktgo);
   if(b.dataset.kti){ const l=KT.labels[+b.dataset.kti]; if(l&&(l.t==='lm'||l.t==='home')) ktFlyTo([l.p[0],l.p[1]-(l.t==='home'?28:45),l.p[2]],l.t==='home'?300:200); }
 });
@@ -4996,13 +4996,20 @@ function ktFacade(m){ m.onBeforeCompile=sh=>{ sh.uniforms.uNight=KT.uNight;
     .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
   totalEmissiveRadiance+=ktWin*uNight*step(.42,ktR)*mix(vec3(1.,.70,.36),vec3(.85,.92,1.),step(.86,ktR))*(.8+1.1*ktR);`); };
   m.customProgramCacheKey=()=>'ktFacade'; m.needsUpdate=true; }
+// Pekanbaru is green: re-tint the baked terrain colours (the old height ramp turned higher Rumbai sandy)
+function ktGreen(o){ const g=o.geometry, ca=g.attributes.color, pa=g.attributes.position, v=new KT.T.Vector3(); if(!ca||!pa) return;
+  for(let i=0;i<ca.count;i++){ v.fromBufferAttribute(pa,i).applyMatrix4(o.matrixWorld);
+    const n=Math.min(1,Math.max(0,.5+.22*(Math.sin(v.x*.0041)+Math.sin(v.z*.0053+1.3))+.1*Math.sin((v.x+v.z)*.021)+.06*Math.sin(v.x*.09)*Math.sin(v.z*.08)));
+    const dry=n>.86?(n-.86)*4:0;
+    ca.setXYZ(i,.13+.13*n+.12*dry,.22+.14*n,.08+.05*n+.06*dry); }
+  ca.needsUpdate=true; }
 function ktDress(root){ const T=KT.T, mats={}; KT.bmats=[]; KT.lm=[];
-  root.traverse(o=>{ if(o.isMesh&&/Pekanbaru_Terrain/.test((o.name||'')+' '+(o.parent&&o.parent.name||''))){ o.material=o.material.clone(); o.userData.ter=true; } });
+  root.traverse(o=>{ if(o.isMesh&&/Pekanbaru_Terrain/.test((o.name||'')+' '+(o.parent&&o.parent.name||''))){ o.material=o.material.clone(); o.userData.ter=true; ktGreen(o); } });
   root.traverse(o=>{ if(!o.isMesh) return; o.matrixAutoUpdate=false; o.updateMatrix();
     const nm=(o.name||'')+' '+(o.parent&&o.parent.name||''), m=o.material; if(!m) return;
     if(o.userData.ter) return;                                                // terrain keeps the plain look
     if(/Buildings_/.test(nm)){ if(!mats.b){ mats.b=m; ktFacade(m); } return; }
-    if(m.name==='Water_Mat'){ m.roughness=.08; m.metalness=.25; m.color.set(0x3d6f7a); }
+    if(m.name==='Water_Mat'){ m.roughness=.1; m.metalness=.2; m.color.set(0x3a2a1c); m.metalness=.35; m.roughness=.07; }   // tea-brown peat water of the Siak
     if(/^(LM_|Road_)/.test(m.name)&&!mats[m.name]){ mats[m.name]=m; KT.lm.push(m); m.userData.e0=m.emissive.clone(); }
   });
   // street lights along the main roads (shown at night)
@@ -5046,6 +5053,50 @@ function ktSetNight(on){ KT.night=on; const T=KT.T; if(!KT.scene) return;
   const b=$('#ktNight'); if(b){ b.textContent=on?'☀':'☾'; b.setAttribute('aria-label',on?'Siang':'Malam'); }
   KT.dirty=true; }
 
+// ---- Kota 3D street life: vehicles (left-hand traffic), street-light poles, pompong boats on the Siak
+function ktStreet(){ const T=KT.T;
+  Promise.all([fetch('models/pekanbaru_street.bin').then(r=>{ if(!r.ok) throw new Error('street '+r.status); return r.arrayBuffer(); }),import('three/addons/utils/BufferGeometryUtils.js')])
+  .then(([buf,BU])=>{
+    const h=new Int32Array(buf,0,4), a=new Int16Array(buf,16), nL=h[0], nV=h[1], nB=h[2];
+    const rec=i=>[a[i*5]/2,a[i*5+1]/10,a[i*5+2]/2,(a[i*5+3]+3142)/1000-Math.PI,a[i*5+4]];
+    const box=(sx,sy,sz,x,y,z,c)=>{ const g=new T.BoxGeometry(sx,sy,sz); g.translate(x,y,z); g.deleteAttribute('uv');
+      g.setAttribute('color',new T.BufferAttribute(new Float32Array(g.attributes.position.count*3).fill(c),3)); return g; };
+    const M=p=>BU.mergeGeometries(p,false);
+    const G=[M([box(1.8,.45,.32,0,.62,0,1),box(.55,.7,.42,-.1,1.25,0,.35),box(.3,.3,.3,.05,1.75,0,.3),box(.6,.6,.12,.65,.3,0,.05),box(.6,.6,.12,-.65,.3,0,.05)]),   // motorbike + rider
+             M([box(4.5,.72,1.78,0,.62,0,1),box(2.3,.55,1.62,-.25,1.25,0,.12),box(.64,.64,1.82,1.4,.32,0,.05),box(.64,.64,1.82,-1.4,.32,0,.05)]),               // sedan
+             M([box(4.4,.85,1.73,0,.7,0,1),box(3.1,.75,1.62,-.45,1.5,0,.12),box(3,.08,1.66,-.45,1.9,0,1),box(.66,.66,1.8,1.35,.33,0,.05),box(.66,.66,1.8,-1.35,.33,0,.05)])]; // MPV
+    const PAL=[[0x8a1b12,0x16161a,0x1d3f73,0xd9d9d6,0x2d5c2f],[0xe6e6e3,0xe6e6e3,0x9a9ca0,0x161618,0x55585c,0x8e1410,0x18264f,0xe6e6e3],[0xe6e6e3,0xe6e6e3,0x9a9ca0,0x161618,0x55585c,0x8e1410,0x18264f]];
+    const mat=new T.MeshLambertMaterial({vertexColors:true}), Mx=new T.Matrix4(), q=new T.Quaternion(), p=new T.Vector3(), one=new T.Vector3(1,1,1), up=new T.Vector3(0,1,0), c=new T.Color();
+    const byKind=[[],[],[]]; for(let i=nL;i<nL+nV;i++){ const r=rec(i); byKind[r[4]|0].push(r); }
+    const group=new T.Group();
+    byKind.forEach((rs,k)=>{ if(!rs.length) return; const im=new T.InstancedMesh(G[k],mat,rs.length);
+      rs.forEach((r,i)=>{ p.set(r[0],r[1],r[2]); q.setFromAxisAngle(up,r[3]); Mx.compose(p,q,one); im.setMatrixAt(i,Mx);
+        const pal=PAL[k]; c.setHex(pal[(i*2654435761>>>0)%pal.length]); im.setColorAt(i,c); });
+      im.computeBoundingSphere(); group.add(im); });
+    // street-light poles; lamp glow (night) moves onto the real lamp heads
+    const pole=M([box(.18,9,.18,0,4.5,0,1),box(2.4,.1,.1,1.2,8.9,0,1),box(.75,.14,.32,2.35,8.85,0,1.7)]), pm=new T.InstancedMesh(pole,mat,nL), heads=[];
+    for(let i=0;i<nL;i++){ const r=rec(i); p.set(r[0],r[1],r[2]); q.setFromAxisAngle(up,r[3]); Mx.compose(p,q,one); pm.setMatrixAt(i,Mx); pm.setColorAt(i,c.setHex(0x8d9095));
+      heads.push(r[0]+Math.cos(r[3])*2.35,r[1]+8.6,r[2]-Math.sin(r[3])*2.35); }
+    pm.computeBoundingSphere(); KT.scene.add(pm); KT.poles=pm;
+    if(KT.lamps&&heads.length){ KT.lamps.geometry.dispose(); const g2=new T.BufferGeometry(); g2.setAttribute('position',new T.Float32BufferAttribute(heads,3)); KT.lamps.geometry=g2; KT.lamps.material.size=26; }
+    // pompong boats
+    if(nB){ const boat=M([box(10,1.2,2.4,0,0,0,1),box(4.2,1.5,2,-1.6,1.3,0,.6),box(4.6,.1,2.3,-1.6,2.1,0,1.15)]), bm=new T.InstancedMesh(boat,mat,nB), HB=[0x1f4d8c,0x8e1d12,0x1f6b45,0xd8d0b8];
+      for(let i=0;i<nB;i++){ const r=rec(nL+nV+i); p.set(r[0],r[1],r[2]); q.setFromAxisAngle(up,r[3]); Mx.compose(p,q,one); bm.setMatrixAt(i,Mx); bm.setColorAt(i,c.setHex(HB[i%HB.length])); }
+      bm.computeBoundingSphere(); group.add(bm); }
+    group.visible=KT.show.traffic!==false; KT.traffic=group; KT.scene.add(group); KT.dirty=true;
+  }).catch(e=>console.warn('street life unavailable',e)); }
+
+// ---- Kota 3D ground cover from OSM: parks & lawns, sports pitches, cemeteries, forest, parking lots
+function ktCover(){ const T=KT.T;
+  fetch('models/pekanbaru_ground.bin').then(r=>{ if(!r.ok) throw new Error('ground '+r.status); return r.arrayBuffer(); }).then(buf=>{
+    const h=new Uint32Array(buf,0,2), nv=h[0], ni=h[1], P=new Int16Array(buf,8,nv*3), K=new Uint8Array(buf,8+nv*6,nv);
+    let o=8+nv*6+nv; o+=(4-o%4)%4; const I=new Uint32Array(buf,o,ni);
+    const pos=new Float32Array(nv*3), col=new Float32Array(nv*3), c=new T.Color(), PAL=[0x3f7230,0x4f8f38,0x5f6d45,0x24501c,0x585858];
+    for(let i=0;i<nv;i++){ pos[i*3]=P[i*3]/2; pos[i*3+1]=P[i*3+1]/10; pos[i*3+2]=P[i*3+2]/2; c.setHex(PAL[K[i]]||PAL[0]); col[i*3]=c.r; col[i*3+1]=c.g; col[i*3+2]=c.b; }
+    const g=new T.BufferGeometry(); g.setAttribute('position',new T.BufferAttribute(pos,3)); g.setAttribute('color',new T.BufferAttribute(col,3)); g.setIndex(new T.BufferAttribute(I,1)); g.computeVertexNormals();
+    const m=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
+    m.matrixAutoUpdate=false; KT.scene.add(m); KT.cover=m; KT.dirty=true;
+  }).catch(e=>console.warn('ground cover unavailable',e)); }
 /* =================== TABS =================== */
 const TABS={kota:['#tabKota','#tabKotaBtn','kota'],cito:['#tabCito','#tabCitoBtn','cito'],kuis:['#tabKuis','#tabKuisBtn','kuis'],tamiya:['#tabTamiya','#tabTamiyaBtn','tamiya'],kamar:['#tabKamar','#tabKamarBtn','kamar'],suzuya:['#tabSuzuya','#tabSuzuyaBtn','suzuya'],james:['#tabJames','#tabJamesBtn','jamesbon'],relay:['#tabRelay','#tabRelayBtn','jam'],moments:['#tabMoments','#tabMomBtn','momen'],nostalgia:['#tabNostalgia','#tabNosBtn','nostalgia']};
 const TAB_GROUP={nostalgia:'kenangan',moments:'kenangan',kota:'kenangan',tamiya:'seru',kamar:'seru',suzuya:'seru',relay:'seru',kuis:'seru',cito:'ngobrol',james:'ngobrol'};
