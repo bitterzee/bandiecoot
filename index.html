@@ -723,7 +723,7 @@ body.ktNoScroll{overflow:hidden}
       <div class="ktFrame" id="ktFrame">
         <canvas id="ktCv"></canvas>
         <div class="ktLabels" id="ktLabels"></div>
-        <div class="ktTools"><button class="small" id="ktFull" aria-label="Layar penuh">⤢</button><button class="small" id="ktHome" aria-label="Lihat seluruh kota">⌂</button><button class="small" id="ktNight" aria-label="Malam">☾</button><button class="small" id="ktWalk" aria-label="Jalan kaki di kota">🚶</button></div>
+        <div class="ktTools"><button class="small" id="ktFull" aria-label="Layar penuh">⤢</button><button class="small" id="ktHome" aria-label="Lihat seluruh kota">⌂</button><button class="small" id="ktNight" aria-label="Malam">☾</button></div>
         <div class="tmChips ktGo" id="ktGo"></div>
         <div class="ktWalkHud" id="ktWalkHud" hidden>
           <div class="ktJoy" id="ktJoy"><i id="ktJoyK"></i></div>
@@ -733,7 +733,7 @@ body.ktNoScroll{overflow:hidden}
         <div class="ktLoad" id="ktLoad"><b id="ktLoadT">Memuat kota…</b><div class="ktBar" id="ktBar"><i id="ktBarI"></i></div><span id="ktPct"></span></div>
       </div>
       <div class="ktLayers" id="ktLayers"></div>
-      <p class="hint" style="margin:10px 0 0">Satu jari geser, dua jari cubit buat zoom dan putar. Sekitar 21 MB, dimuat sekali. Tombol ☾ buat lihat Pekanbaru malam hari, 🚶 buat jalan kaki keliling kota.</p>
+      <p class="hint" style="margin:10px 0 0">Satu jari geser, dua jari cubit buat zoom dan putar. Sekitar 21 MB, dimuat sekali. Tombol ☾ buat lihat Pekanbaru malam hari.</p>
       <p class="hint" style="margin:2px 0 0;font-size:10px">Data: © OpenStreetMap contributors (ODbL), Microsoft Global ML Building Footprints (ODbL), NASA SRTM. Landmark dimodel dari data publik, bukan replika persis.</p>
     </div>
   </section>
@@ -4989,7 +4989,7 @@ function ktPlace(){ const {cam,v,v2,w,h}=KT, cp=cam.position, taken=[], LIM=KT.w
   } }
 $('#tabKota').addEventListener('click',e=>{
   const b=e.target.closest('[data-ktgo],[data-ktl],[data-kti],#ktFull,#ktHome,#ktNight,#ktWalk,#ktWalkExit,#ktMoto,#ktLoad'); if(!b) return;
-  if(b.id==='ktWalk') return ktWalkStart();
+  if(b.id==='ktWalk') return;   // walk mode switched off for now (code kept: re-add the 🚶 button and call ktWalkStart())
   if(b.id==='ktWalkExit') return ktWalkStop();
   if(b.id==='ktMoto'){ if(KT.walk){ KT.walk.moto=!KT.walk.moto; b.classList.toggle('sel',KT.walk.moto); b.setAttribute('aria-pressed',KT.walk.moto); KT.walk.dirty=true; } return; }
   if(b.id==='ktLoad'){ if(KT.failed) ktInit(); return; }
