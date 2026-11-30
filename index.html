@@ -540,6 +540,21 @@ body.ktNoScroll{overflow:hidden}
 .ktLayers{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 0}
 .ktLayers button{font-size:12px;padding:6px 9px;text-transform:none;font-family:'Space Mono',monospace;letter-spacing:0;min-height:36px}
 .ktLayers button.sel{background:var(--navy);color:var(--mustard)}
+
+/* Kota 3D walk mode */
+.ktWalkHud{position:absolute;inset:0;z-index:2;pointer-events:none}
+.ktWalkTop{position:absolute;left:8px;top:8px;display:flex;gap:8px;pointer-events:auto}
+.ktWalkTop button{min-height:44px}
+.ktWalkTop button.sel{background:var(--navy);color:var(--mustard)}
+.ktJoy{position:absolute;left:84px;top:calc(100% - 118px);width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;border:3px solid rgba(255,255,255,.75);background:rgba(15,14,12,.25);opacity:.5;transition:opacity .15s}
+.ktJoy.on{opacity:1;transition:none}
+.ktJoy i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:var(--mustard);border:2px solid #141414;box-shadow:2px 2px 0 #141414}
+.ktWalkTip{position:absolute;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:86%;text-align:center;font:12px/1.4 'Space Mono',monospace;background:var(--paper);color:#151412;border:2px solid #151412;box-shadow:3px 3px 0 var(--navy);padding:6px 10px}
+@media (hover:hover) and (pointer:fine){.ktJoy{display:none}.ktWalkTip{bottom:24px}}
+.ktFrame.walking #ktFull,.ktFrame.walking #ktHome,.ktFrame.walking #ktWalk{display:none}
+.ktFrame.walking .ktGo{top:58px;bottom:auto;background:none;padding:0 8px;pointer-events:auto}
+.ktFrame.full .ktWalkTop{top:calc(8px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left))}
+.ktFrame.full.walking .ktGo{top:calc(58px + env(safe-area-inset-top))}
 </style>
 </head>
 <body>
@@ -708,12 +723,17 @@ body.ktNoScroll{overflow:hidden}
       <div class="ktFrame" id="ktFrame">
         <canvas id="ktCv"></canvas>
         <div class="ktLabels" id="ktLabels"></div>
-        <div class="ktTools"><button class="small" id="ktFull" aria-label="Layar penuh">⤢</button><button class="small" id="ktHome" aria-label="Lihat seluruh kota">⌂</button><button class="small" id="ktNight" aria-label="Malam">☾</button></div>
+        <div class="ktTools"><button class="small" id="ktFull" aria-label="Layar penuh">⤢</button><button class="small" id="ktHome" aria-label="Lihat seluruh kota">⌂</button><button class="small" id="ktNight" aria-label="Malam">☾</button><button class="small" id="ktWalk" aria-label="Jalan kaki di kota">🚶</button></div>
         <div class="tmChips ktGo" id="ktGo"></div>
+        <div class="ktWalkHud" id="ktWalkHud" hidden>
+          <div class="ktJoy" id="ktJoy"><i id="ktJoyK"></i></div>
+          <div class="ktWalkTop"><button class="small" id="ktWalkExit">✕ Keluar</button><button class="small" id="ktMoto" aria-pressed="false">Naik motor</button></div>
+          <div class="ktWalkTip" id="ktWalkTip"><span class="tchT">Geser jempol kiri buat jalan · geser kanan buat lihat sekeliling</span></div>
+        </div>
         <div class="ktLoad" id="ktLoad"><b id="ktLoadT">Memuat kota…</b><div class="ktBar" id="ktBar"><i id="ktBarI"></i></div><span id="ktPct"></span></div>
       </div>
       <div class="ktLayers" id="ktLayers"></div>
-      <p class="hint" style="margin:10px 0 0">Satu jari geser, dua jari cubit buat zoom dan putar. Sekitar 21 MB, dimuat sekali. Tombol ☾ buat lihat Pekanbaru malam hari.</p>
+      <p class="hint" style="margin:10px 0 0">Satu jari geser, dua jari cubit buat zoom dan putar. Sekitar 21 MB, dimuat sekali. Tombol ☾ buat lihat Pekanbaru malam hari, 🚶 buat jalan kaki keliling kota.</p>
       <p class="hint" style="margin:2px 0 0;font-size:10px">Data: © OpenStreetMap contributors (ODbL), Microsoft Global ML Building Footprints (ODbL), NASA SRTM. Landmark dimodel dari data publik, bukan replika persis.</p>
     </div>
   </section>
@@ -4934,7 +4954,12 @@ function ktFlyTo(c,s){ const d=Math.max(s*1.8,320), n=Math.hypot(.35,.62,.7); kt
 function ktFlyStep(){ const f=KT.fly, k=Math.min(1,(performance.now()-f.t0)/f.dur), e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
   KT.cam.position.lerpVectors(f.p0,f.p1,e); KT.cam.position.y+=Math.sin(Math.PI*e)*Math.min(1400,f.p0.distanceTo(f.p1)*.22);
   KT.ctl.target.lerpVectors(f.q0,f.q1,e); KT.dirty=true; if(k>=1) KT.fly=null; }
+function ktGoTarget(k){
+  if(k==='cendana'){ const l=KT.labels.find(x=>x.t==='lm'&&/SMA Cendana/.test(x.n)); return l&&l.p; }
+  if(k==='camp'){ const hs=KT.labels.filter(x=>x.t==='home'&&/Kenari|Hibrida|Meranti/.test(x.w)); return hs.length?[0,1,2].map(i=>hs.reduce((a,h)=>a+h.p[i],0)/hs.length):null; }
+  const t=KT.targets[k]; return t&&t.c; }
 function ktGo(k){ if(!KT.ready) return;
+  if(KT.walk){ const c=k==='kota'?KT.ctl.target.toArray():ktGoTarget(k); if(c) ktWalkTo(c); return; }
   if(k==='kota') return ktHome();
   if(k==='cendana'){ const l=KT.labels.find(x=>x.t==='lm'&&/SMA Cendana/.test(x.n)); if(l) ktFlyTo([l.p[0],l.p[1]-50,l.p[2]],260); return; }
   if(k==='camp'){ const hs=KT.labels.filter(x=>x.t==='home'&&/Kenari|Hibrida|Meranti/.test(x.w)); if(!hs.length) return;
@@ -4943,12 +4968,12 @@ function ktGo(k){ if(!KT.ready) return;
 function ktFull(on){ const fr=$('#ktFrame'); if(!fr) return; fr.classList.toggle('full',on); document.body.classList.toggle('ktNoScroll',on);
   const b=$('#ktFull'); b.textContent=on?'✕':'⤢'; b.setAttribute('aria-label',on?'Tutup layar penuh':'Layar penuh'); ktSize(); }
 function ktLoop(){ if(!KT.ready) return; const on=curTab()==='kota'&&!document.hidden;
-  if(on){ if(KT.fly) ktFlyStep(); const moved=KT.ctl.update(); if(moved||KT.dirty){ KT.R.render(KT.scene,KT.cam); ktPlace(); KT.dirty=false; } }
+  if(on){ if(KT.fly&&!KT.walk) ktFlyStep(); const moved=KT.walk?ktWalkStep():KT.ctl.update(); if(moved||KT.dirty){ KT.R.render(KT.scene,KT.cam); ktPlace(); KT.dirty=false; } }
   requestAnimationFrame(ktLoop); }
 // project the labels; nearer and more important ones win, overlapping ones hide
-function ktPlace(){ const {cam,v,v2,w,h}=KT, cp=cam.position, taken=[];
+function ktPlace(){ const {cam,v,v2,w,h}=KT, cp=cam.position, taken=[], LIM=KT.walk?KT_WLIM:KT_LIM;
   for(const l of KT.ordered){ let show=KT.show[KT_LAYER[l.t]];
-    if(show){ v.set(l.p[0],l.p[1],l.p[2]); const d=v.distanceTo(cp); show=d<KT_LIM[l.t]&&!(l.t==='di'&&d<420); }
+    if(show){ v.set(l.p[0],l.p[1],l.p[2]); const d=v.distanceTo(cp); show=d<LIM[l.t]&&!(l.t==='di'&&d<420); }
     let x=0,y=0,ang=0;
     if(show){ v.project(cam); show=v.z<1&&Math.abs(v.x)<1.08&&Math.abs(v.y)<1.08; x=(v.x+1)/2*w; y=(1-v.y)/2*h; }
     let stem=9;
@@ -4963,14 +4988,17 @@ function ktPlace(){ const {cam,v,v2,w,h}=KT, cp=cam.position, taken=[];
       if(l.t==='home'&&l.stem!==stem){ l.el.style.setProperty('--st',stem+'px'); l.stem=stem; } }
   } }
 $('#tabKota').addEventListener('click',e=>{
-  const b=e.target.closest('[data-ktgo],[data-ktl],[data-kti],#ktFull,#ktHome,#ktNight,#ktLoad'); if(!b) return;
+  const b=e.target.closest('[data-ktgo],[data-ktl],[data-kti],#ktFull,#ktHome,#ktNight,#ktWalk,#ktWalkExit,#ktMoto,#ktLoad'); if(!b) return;
+  if(b.id==='ktWalk') return ktWalkStart();
+  if(b.id==='ktWalkExit') return ktWalkStop();
+  if(b.id==='ktMoto'){ if(KT.walk){ KT.walk.moto=!KT.walk.moto; b.classList.toggle('sel',KT.walk.moto); b.setAttribute('aria-pressed',KT.walk.moto); KT.walk.dirty=true; } return; }
   if(b.id==='ktLoad'){ if(KT.failed) ktInit(); return; }
   if(b.id==='ktFull') return ktFull(!$('#ktFrame').classList.contains('full'));
   if(b.id==='ktHome') return KT.ready&&ktHome();
   if(b.id==='ktNight') return KT.ready&&ktSetNight(!KT.night);
   if(b.dataset.ktl){ const k=b.dataset.ktl; KT.show[k]=!KT.show[k]; if(k==='tree'&&KT.trees) KT.trees.visible=KT.show.tree; if(k==='traffic'&&KT.traffic) KT.traffic.visible=KT.show.traffic; b.classList.toggle('sel',KT.show[k]); b.setAttribute('aria-pressed',KT.show[k]); KT.dirty=true; return; }
   if(b.dataset.ktgo) return ktGo(b.dataset.ktgo);
-  if(b.dataset.kti){ const l=KT.labels[+b.dataset.kti]; if(l&&(l.t==='lm'||l.t==='home')) ktFlyTo([l.p[0],l.p[1]-(l.t==='home'?28:45),l.p[2]],l.t==='home'?300:200); }
+  if(b.dataset.kti){ const l=KT.labels[+b.dataset.kti]; if(l&&(l.t==='lm'||l.t==='home')&&KT.walk) return ktWalkTo(l.p); if(l&&(l.t==='lm'||l.t==='home')) ktFlyTo([l.p[0],l.p[1]-(l.t==='home'?28:45),l.p[2]],l.t==='home'?300:200); }
 });
 $('#tabKota').addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.kti){ e.preventDefault(); e.target.click(); }
   if(e.key==='Escape'&&$('#ktFrame').classList.contains('full')) ktFull(false); });
@@ -5026,10 +5054,13 @@ function ktDress(root){ const T=KT.T, mats={}; KT.bmats=[]; KT.lm=[];
 }
 // trees: one low-poly crown per tree, instanced; placed in Blender on open ground only
 function ktTrees(){ const T=KT.T;
-  fetch('models/pekanbaru_trees.bin').then(r=>{ if(!r.ok) throw new Error('trees '+r.status); return r.arrayBuffer(); }).then(buf=>{
+  import('three/addons/utils/BufferGeometryUtils.js').then(BU=>{ KT.BU=BU; return fetch('models/pekanbaru_trees.bin'); }).then(r=>{ if(!r.ok) throw new Error('trees '+r.status); return r.arrayBuffer(); }).then(buf=>{
     const a=new Int16Array(buf), n=a.length/4|0; if(!n) return;
-    const geo=new T.OctahedronGeometry(1,0); geo.scale(1,1.15,1); geo.translate(0,1.25,0);
-    const mat=new T.MeshLambertMaterial({flatShading:true});
+    const col=(g,c)=>{ g.deleteAttribute('uv'); g.setAttribute('color',new T.BufferAttribute(new Float32Array(g.attributes.position.count*3).fill(c),3)); return g; };
+    const crown=new T.OctahedronGeometry(1,0); crown.scale(1,1.15,1); crown.translate(0,1.62,0);
+    const trunk=new T.BoxGeometry(.09,.95,.09); trunk.translate(0,.47,0);
+    const geo=KT.BU.mergeGeometries([col(crown.toNonIndexed(),1),col(trunk.toNonIndexed(),.38)],false);    // crown + trunk, so trees read right at street level too
+    const mat=new T.MeshLambertMaterial({flatShading:true,vertexColors:true});
     const tm=new T.InstancedMesh(geo,mat,n), M=new T.Matrix4(), q=new T.Quaternion(), p=new T.Vector3(), s=new T.Vector3(), c=new T.Color(), up=new T.Vector3(0,1,0);
     for(let i=0;i<n;i++){ const sc=a[i*4+3]/100, h=(i*2654435761>>>0)/4294967296;
       p.set(a[i*4]/2,a[i*4+1]/10,a[i*4+2]/2); s.set(5*sc,5.4*sc*(.85+.3*h),5*sc); q.setFromAxisAngle(up,h*6.28);
@@ -5067,7 +5098,7 @@ function ktStreet(){ const T=KT.T;
              M([box(4.4,.85,1.73,0,.7,0,1),box(3.1,.75,1.62,-.45,1.5,0,.12),box(3,.08,1.66,-.45,1.9,0,1),box(.66,.66,1.8,1.35,.33,0,.05),box(.66,.66,1.8,-1.35,.33,0,.05)])]; // MPV
     const PAL=[[0x8a1b12,0x16161a,0x1d3f73,0xd9d9d6,0x2d5c2f],[0xe6e6e3,0xe6e6e3,0x9a9ca0,0x161618,0x55585c,0x8e1410,0x18264f,0xe6e6e3],[0xe6e6e3,0xe6e6e3,0x9a9ca0,0x161618,0x55585c,0x8e1410,0x18264f]];
     const mat=new T.MeshLambertMaterial({vertexColors:true}), Mx=new T.Matrix4(), q=new T.Quaternion(), p=new T.Vector3(), one=new T.Vector3(1,1,1), up=new T.Vector3(0,1,0), c=new T.Color();
-    const byKind=[[],[],[]]; for(let i=nL;i<nL+nV;i++){ const r=rec(i); byKind[r[4]|0].push(r); }
+    const byKind=[[],[],[]], rp=new Float32Array(nV*3); for(let i=nL;i<nL+nV;i++){ const r=rec(i); byKind[r[4]|0].push(r); rp.set([r[0],r[1],r[2]],(i-nL)*3); } KT.roadPts=rp;   // street spots for walk mode
     const group=new T.Group();
     byKind.forEach((rs,k)=>{ if(!rs.length) return; const im=new T.InstancedMesh(G[k],mat,rs.length);
       rs.forEach((r,i)=>{ p.set(r[0],r[1],r[2]); q.setFromAxisAngle(up,r[3]); Mx.compose(p,q,one); im.setMatrixAt(i,Mx);
@@ -5097,6 +5128,114 @@ function ktCover(){ const T=KT.T;
     const m=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
     m.matrixAutoUpdate=false; KT.scene.add(m); KT.cover=m; KT.dirty=true;
   }).catch(e=>console.warn('ground cover unavailable',e)); }
+// ---- Kota 3D walk mode: first person at street level, bump into walls, cross the Siak only on bridges
+const KT_WLIM={home:6000,lm:1800,rv:1500,di:0,rd:280}, KT_CELL=48;
+const ktPath=o=>{ let s='', q=o; while(q){ s+=' '+(q.name||''); q=q.parent; } return s; };
+function ktFindMesh(o){ let m=null; if(o) o.traverse(c=>{ if(!m&&c.isMesh) m=c; }); return m; }
+// terrain height grid + wall segments (built once, the first time someone walks)
+function ktWalkPrep(){ const T=KT.T, v=new T.Vector3();
+  const ter=ktFindMesh(KT.terrain), pa=ter.geometry.attributes.position, n=pa.count, X=new Float32Array(n), Y=new Float32Array(n), Z=new Float32Array(n);
+  let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
+  for(let i=0;i<n;i++){ v.fromBufferAttribute(pa,i).applyMatrix4(ter.matrixWorld); X[i]=v.x; Y[i]=v.y; Z[i]=v.z;
+    if(v.x<x0)x0=v.x; if(v.x>x1)x1=v.x; if(v.z<z0)z0=v.z; if(v.z>z1)z1=v.z; }
+  const nx=Math.round((x1-x0)/(KT_K[0]/3600))+1, nz=Math.round((z1-z0)/(KT_K[1]/3600))+1, g=new Float32Array(nx*nz).fill(NaN);
+  for(let i=0;i<n;i++){ const ix=Math.round((X[i]-x0)/(x1-x0)*(nx-1)), iz=Math.round((Z[i]-z0)/(z1-z0)*(nz-1)); g[iz*nx+ix]=Y[i]; }
+  for(let i=0;i<g.length;i++) if(isNaN(g[i])) g[i]=g[i-1]||0;
+  KT.hm={x0,z0,x1,z1,nx,nz,g};
+  // river surface level (lowest water), used to stop people wading into the Siak
+  const w=ktFindMesh(KT.scene.getObjectByName('Water_Siak')); KT.waterY=null;
+  if(w){ const wp=w.geometry.attributes.position; let lo=1e9; for(let i=0;i<wp.count;i+=7){ v.fromBufferAttribute(wp,i).applyMatrix4(w.matrixWorld); if(v.y<lo) lo=v.y; } KT.waterY=lo+.3; KT.waterMesh=w; }
+  // vertical faces of buildings and landmarks -> 2D wall segments in a grid
+  const segs=[], A=new T.Vector3(), B=new T.Vector3(), C=new T.Vector3(); let last=null;
+  const meshes=[]; KT.scene.traverse(o=>{ if(!o.isMesh||o.isInstancedMesh) return; const nm=ktPath(o);
+    if(/Buildings_|LM_/.test(nm)&&!/Cables|Rails|Selembayung|Grounds|Fence/.test(nm)) meshes.push(o); });
+  KT.standMeshes=meshes.filter(o=>/LM_/.test(ktPath(o)));
+  for(const o of meshes){ const p=o.geometry.attributes.position, ix=o.geometry.index, cnt=ix?ix.count:p.count, mw=o.matrixWorld;
+    for(let t=0;t+2<cnt;t+=3){ A.fromBufferAttribute(p,ix?ix.getX(t):t).applyMatrix4(mw); B.fromBufferAttribute(p,ix?ix.getX(t+1):t+1).applyMatrix4(mw); C.fromBufferAttribute(p,ix?ix.getX(t+2):t+2).applyMatrix4(mw);
+      const ux=B.x-A.x,uy=B.y-A.y,uz=B.z-A.z,vx=C.x-A.x,vy=C.y-A.y,vz=C.z-A.z, cx=uy*vz-uz*vy, cy=uz*vx-ux*vz, cz=ux*vy-uy*vx, nl=Math.hypot(cx,cy,cz);
+      if(nl<1e-6||Math.abs(cy)/nl>.3) continue;                                 // not a wall
+      const ymin=Math.min(A.y,B.y,C.y), ymax=Math.max(A.y,B.y,C.y); if(ymax-ymin<1.1) continue;
+      const dAB=(A.x-B.x)**2+(A.z-B.z)**2, dAC=(A.x-C.x)**2+(A.z-C.z)**2, dBC=(B.x-C.x)**2+(B.z-C.z)**2;
+      const [P,Q]=dAB>=dAC&&dAB>=dBC?[A,B]:dAC>=dBC?[A,C]:[B,C]; if(Math.max(dAB,dAC,dBC)<.04) continue;
+      if(last&&Math.abs(last[0]-P.x)+Math.abs(last[1]-P.z)+Math.abs(last[2]-Q.x)+Math.abs(last[3]-Q.z)<.1) continue;   // other half of the same quad
+      last=[P.x,P.z,Q.x,Q.z]; segs.push(P.x,P.z,Q.x,Q.z,ymin,ymax); } }
+  const S=new Float32Array(segs), tiles=new Map();
+  for(let i=0;i<S.length;i+=6){ const ax=Math.floor(Math.min(S[i],S[i+2])/KT_CELL), bx=Math.floor(Math.max(S[i],S[i+2])/KT_CELL), az=Math.floor(Math.min(S[i+1],S[i+3])/KT_CELL), bz=Math.floor(Math.max(S[i+1],S[i+3])/KT_CELL);
+    for(let a=ax;a<=bx;a++) for(let b=az;b<=bz;b++){ const k=a*100003+b; let L=tiles.get(k); if(!L) tiles.set(k,L=[]); L.push(i); } }
+  KT.walls={S,tiles}; }
+function ktHM(x,z){ const H=KT.hm; let fx=(x-H.x0)/(H.x1-H.x0)*(H.nx-1), fz=(z-H.z0)/(H.z1-H.z0)*(H.nz-1);
+  fx=Math.min(Math.max(fx,0),H.nx-1.001); fz=Math.min(Math.max(fz,0),H.nz-1.001); const i=fx|0, j=fz|0, a=fx-i, b=fz-j, g=H.g, n=H.nx;
+  return (g[j*n+i]*(1-a)+g[j*n+i+1]*a)*(1-b)+(g[(j+1)*n+i]*(1-a)+g[(j+1)*n+i+1]*a)*b; }
+// what you'd stand on at (x,z): bridge decks / plazas first, then the ground; the open river is not walkable
+function ktStand(x,z,feet){ const {ray,v,v2}=KT; v.set(x,feet+1.3,z); v2.set(0,-1,0); ray.set(v,v2); ray.far=60;
+  const hit=ray.intersectObjects(KT.standMeshes,false)[0]; ray.far=Infinity;
+  const gnd=ktHM(x,z)+.5;                                                         // roads sit ~0.5 m above the terrain
+  if(hit&&hit.point.y>gnd-.3) return hit.point.y;
+  if(KT.waterY!=null&&gnd<KT.waterY+.1&&KT.waterMesh){ v.set(x,40,z); ray.set(v,v2); if(ray.intersectObject(KT.waterMesh,false).length) return Infinity; }
+  return gnd; }
+function ktCollide(p,feet,r){ const W=KT.walls; if(!W) return;
+  for(let it=0;it<2;it++){ const cx=Math.floor(p.x/KT_CELL), cz=Math.floor(p.z/KT_CELL);
+    for(let a=cx-1;a<=cx+1;a++) for(let b=cz-1;b<=cz+1;b++){ const L=W.tiles.get(a*100003+b); if(!L) continue;
+      for(const i of L){ const S=W.S; if(S[i+5]<feet+.35||S[i+4]>feet+1.8) continue;
+        const ax=S[i],az=S[i+1],dx=S[i+2]-ax,dz=S[i+3]-az, l2=dx*dx+dz*dz, t=Math.max(0,Math.min(1,((p.x-ax)*dx+(p.z-az)*dz)/l2));
+        const qx=ax+dx*t, qz=az+dz*t, ex=p.x-qx, ez=p.z-qz, d=Math.hypot(ex,ez);
+        if(d<r&&d>1e-5){ p.x+=ex/d*(r-d); p.z+=ez/d*(r-d); } } } } }
+function ktCrosses(ax,az,bx,bz,feet){ const W=KT.walls; if(!W) return false; const cx=Math.floor(bx/KT_CELL), cz=Math.floor(bz/KT_CELL), S=W.S;
+  for(let a=cx-1;a<=cx+1;a++) for(let b=cz-1;b<=cz+1;b++){ const L=W.tiles.get(a*100003+b); if(!L) continue;
+    for(const i of L){ if(S[i+5]<feet+.35||S[i+4]>feet+1.8) continue; const x1=S[i],z1=S[i+1],ex=S[i+2]-x1,ez=S[i+3]-z1, dx=bx-ax, dz=bz-az, den=dx*ez-dz*ex;
+      if(Math.abs(den)<1e-9) continue; const t=((x1-ax)*ez-(z1-az)*ex)/den, u=((x1-ax)*dz-(z1-az)*dx)/den; if(t>0&&t<=1&&u>=0&&u<=1) return true; } }
+  return false; }
+function ktNearestRoad(x,z){ const R=KT.roadPts; if(!R) return [x,ktHM(x,z)+.5,z]; let best=1e18,bi=0;
+  for(let i=0;i<R.length;i+=3){ const d=(R[i]-x)**2+(R[i+2]-z)**2; if(d<best){ best=d; bi=i; } } return [R[bi],R[bi+1],R[bi+2]]; }
+function ktWalkStart(){ if(!KT.ready||KT.walk) return;
+  ktMsg('Menyiapkan mode jalan kaki…',null);
+  setTimeout(()=>{ try{ if(!KT.hm) ktWalkPrep(); }catch(e){ console.warn('walk prep failed',e); ktMsg(null); return; }
+    ktMsg(null); const {cam,ctl}=KT, tg=ctl.target, d=new KT.T.Vector3().subVectors(tg,cam.position);
+    const p=ktNearestRoad(tg.x,tg.z);
+    KT.walk={p:{x:p[0],z:p[2]},feet:p[1],eye:1.65,yaw:Math.atan2(-d.x,-d.z),pitch:-.05,joy:{x:0,y:0},keys:{},moto:false,t:performance.now(),
+      save:{pos:cam.position.clone(),tgt:tg.clone(),near:cam.near,far:cam.far,fogN:KT.scene.fog.near,fogF:KT.scene.fog.far,full:$('#ktFrame').classList.contains('full')},dirty:true};
+    ctl.enabled=false; cam.near=.25; cam.far=9000; cam.updateProjectionMatrix(); KT.scene.fog.near=250; KT.scene.fog.far=3200;
+    const fr=$('#ktFrame'); fr.classList.add('walking'); if(!KT.walk.save.full) ktFull(true);
+    $('#ktWalkHud').hidden=false; $('#ktMoto').setAttribute('aria-pressed','false'); $('#ktMoto').classList.remove('sel');
+    const tip=$('#ktWalkTip'); tip.firstChild.textContent=matchMedia('(hover:hover) and (pointer:fine)').matches?'W A S D / panah buat jalan · seret mouse buat lihat · Shift buat lari':'Geser jempol kiri buat jalan · geser kanan buat lihat sekeliling'; tip.hidden=false; clearTimeout(KT.tipT); KT.tipT=setTimeout(()=>{ tip.hidden=true; },5000);
+    KT.dirty=true; },40); }
+function ktWalkStop(){ const W=KT.walk; if(!W) return; const {cam,ctl}=KT;
+  cam.position.copy(W.save.pos); ctl.target.copy(W.save.tgt); cam.near=W.save.near; cam.far=W.save.far; cam.updateProjectionMatrix();
+  KT.scene.fog.near=W.save.fogN; KT.scene.fog.far=W.save.fogF; ctl.enabled=true; ctl.update();
+  $('#ktFrame').classList.remove('walking'); $('#ktWalkHud').hidden=true; if(!W.save.full) ktFull(false);
+  KT.walk=null; KT.dirty=true; }
+function ktWalkTo(c){ const W=KT.walk, p=ktNearestRoad(c[0],c[2]); W.p.x=p[0]; W.p.z=p[2]; W.feet=p[1]; W.yaw=Math.atan2(-(c[0]-p[0]),-(c[2]-p[2])); W.pitch=.08; W.dirty=true; }
+function ktWalkStep(){ const W=KT.walk, now=performance.now(), dt=Math.min(.12,(now-W.t)/1000); W.t=now; const k=W.keys;
+  if(k.ArrowLeft||k.KeyQ) { W.yaw+=1.8*dt; W.dirty=true; } if(k.ArrowRight||k.KeyE) { W.yaw-=1.8*dt; W.dirty=true; }
+  let fw=-W.joy.y+((k.KeyW||k.ArrowUp)?1:0)-((k.KeyS||k.ArrowDown)?1:0), st=W.joy.x+(k.KeyD?1:0)-(k.KeyA?1:0);
+  const mag=Math.min(1,Math.hypot(fw,st)); let moved=false;
+  if(mag>.05){ const sp=(W.moto?15:(k.ShiftLeft||k.ShiftRight||Math.hypot(W.joy.x,W.joy.y)>.92?4.2:1.6))*mag, s=Math.sin(W.yaw), c=Math.cos(W.yaw);
+    const hn=Math.max(1,Math.hypot(fw,st)); fw/=hn; st/=hn;
+    const mx=(-s*fw+c*st)*sp*dt, mz=(-c*fw-s*st)*sp*dt, ns=Math.max(1,Math.ceil(Math.hypot(mx,mz)/.3));   // sub-steps: never skip through a wall
+    for(let i=0;i<ns;i++){ const q={x:W.p.x+mx/ns, z:W.p.z+mz/ns};
+      ktCollide(q,W.feet,W.moto?.7:.35);
+      if(ktCrosses(W.p.x,W.p.z,q.x,q.z,W.feet)) break;                          // never pass through a wall
+      const g=ktStand(q.x,q.z,W.feet);
+      if(g===Infinity||g-W.feet>=1.3) break;
+      W.p.x=q.x; W.p.z=q.z; W.feet+=(g-W.feet)*Math.min(1,dt*10/ns+.05); if(Math.abs(g-W.feet)>3) W.feet=g; moved=true; } }
+  if(moved||W.dirty){ const bob=moved&&!W.moto?Math.sin(now/170)*.035*mag:0;
+    KT.cam.position.set(W.p.x,W.feet+(W.moto?1.45:W.eye)+bob,W.p.z); KT.cam.rotation.set(W.pitch,W.yaw,0,'YXZ'); W.dirty=false; return true; }
+  return false; }
+// touch / mouse: left-bottom area = floating joystick, anywhere else = look around
+(function(){ const fr=$('#ktFrame'); let joyId=null, lookId=null, jx=0, jy=0, lx=0, ly=0;
+  fr.addEventListener('pointerdown',e=>{ const W=KT.walk; if(!W||e.target.closest('button')) return; const r=fr.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top;
+    if(joyId==null&&x<r.width*.5&&y>r.height*.4&&e.pointerType!=='mouse'){ joyId=e.pointerId; jx=x; jy=y; const J=$('#ktJoy'); J.style.left=x+'px'; J.style.top=y+'px'; J.classList.add('on'); }
+    else if(lookId==null){ lookId=e.pointerId; lx=e.clientX; ly=e.clientY; }
+    try{ fr.setPointerCapture(e.pointerId); }catch(_){} $('#ktWalkTip').hidden=true; e.preventDefault(); });
+  fr.addEventListener('pointermove',e=>{ const W=KT.walk; if(!W) return;
+    if(e.pointerId===joyId){ const r=fr.getBoundingClientRect(); let dx=e.clientX-r.left-jx, dy=e.clientY-r.top-jy; const m=Math.hypot(dx,dy), R=55; if(m>R){ dx*=R/m; dy*=R/m; }
+      W.joy.x=dx/R; W.joy.y=dy/R; $('#ktJoyK').style.transform=`translate(${dx}px,${dy}px)`; }
+    else if(e.pointerId===lookId){ W.yaw-=(e.clientX-lx)*.0042; W.pitch=Math.max(-1.25,Math.min(1.25,W.pitch-(e.clientY-ly)*.0042)); lx=e.clientX; ly=e.clientY; W.dirty=true; } });
+  const up=e=>{ if(e.pointerId===joyId){ joyId=null; if(KT.walk){ KT.walk.joy.x=0; KT.walk.joy.y=0; } $('#ktJoyK').style.transform=''; $('#ktJoy').classList.remove('on'); } if(e.pointerId===lookId) lookId=null; };
+  fr.addEventListener('pointerup',up); fr.addEventListener('pointercancel',up);
+  window.addEventListener('keydown',e=>{ if(!KT.walk||/INPUT|TEXTAREA/.test(e.target.tagName)) return; if(/^(Key[WASDQE]|Arrow|Shift)/.test(e.code)){ KT.walk.keys[e.code]=true; e.preventDefault(); } if(e.code==='Escape') ktWalkStop(); });
+  window.addEventListener('keyup',e=>{ if(KT.walk) KT.walk.keys[e.code]=false; });
+})();
 /* =================== TABS =================== */
 const TABS={kota:['#tabKota','#tabKotaBtn','kota'],cito:['#tabCito','#tabCitoBtn','cito'],kuis:['#tabKuis','#tabKuisBtn','kuis'],tamiya:['#tabTamiya','#tabTamiyaBtn','tamiya'],kamar:['#tabKamar','#tabKamarBtn','kamar'],suzuya:['#tabSuzuya','#tabSuzuyaBtn','suzuya'],james:['#tabJames','#tabJamesBtn','jamesbon'],relay:['#tabRelay','#tabRelayBtn','jam'],moments:['#tabMoments','#tabMomBtn','momen'],nostalgia:['#tabNostalgia','#tabNosBtn','nostalgia']};
 const TAB_GROUP={nostalgia:'kenangan',moments:'kenangan',kota:'kenangan',tamiya:'seru',kamar:'seru',suzuya:'seru',relay:'seru',kuis:'seru',cito:'ngobrol',james:'ngobrol'};
@@ -5108,6 +5247,7 @@ function switchTab(t){
   if(t!=='tamiya'&&TAM.running){ cancelAnimationFrame(TAM.raf); TAM.running=false; tmSound(false); }
   if(t!=='kuis'&&QZ.play){ cancelAnimationFrame(QZ.raf); clearTimeout(QZ.timeout); QZ.play=null; }
   if(t!=='kuis') QZ.review=null;
+  if(t!=='kota'&&KT.walk) ktWalkStop();
   if(t!=='kota'&&document.body.classList.contains('ktNoScroll')) ktFull(false);
   stopSeq(); if(G.running) quitGame(); if(WALK.on){ WALK.on=false; showDialog(null); }
   for(const k in TABS){ $(TABS[k][0]).hidden=k!==t; $(TABS[k][1]).classList.toggle('sel',k===t); }
