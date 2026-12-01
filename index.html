@@ -640,7 +640,7 @@ body.ktNoScroll{overflow:hidden}
 
       <div class="layers relayOnly" id="layers"></div>
 
-      <label class="chk relayOnly"><input type="checkbox" id="blind"> <span><b>Mode Buta</b>: cuma dengar layer tepat sebelum kamu</span></label>
+      <label class="chk relayOnly"><input type="checkbox" id="blind"> <span><b>Mode Buta</b>: cuma dengar layer tepat sebelum kau</span></label>
       <div style="height:14px"></div>
       <button class="big relayOnly" id="lockBtn">Kunci &amp; Oper ▶</button>
       <div class="row jamOnly">
@@ -741,8 +741,8 @@ body.ktNoScroll{overflow:hidden}
   <section id="tabKamar" hidden>
     <div class="panel">
       <span class="tape corner">komik · circa 2002</span>
-      <h2 id="kmTitle">Kamar kamu</h2>
-      <p class="sub">Tata ulang kamar SMA kamu: poster, tape compo, gitar di pojok. Main ke kamar yang lain juga bisa.</p>
+      <h2 id="kmTitle">Kamar kau</h2>
+      <p class="sub">Tata ulang kamar SMA kau: poster, tape compo, gitar di pojok. Main ke kamar yang lain juga bisa.</p>
       <div class="tmChips" id="kmWho" style="margin:0 0 12px"></div>
       <div class="kmCap" id="kmCap"></div>
       <div class="kmFrame"><canvas id="kmCv" width="820" height="720"></canvas><canvas id="km3d" hidden></canvas></div>
@@ -876,7 +876,7 @@ body.ktNoScroll{overflow:hidden}
   <!-- ============ MAIN TAPE ============ -->
   <section id="tabGame" hidden>
     <div class="panel" id="gameSetup">
-      <span class="tape corner">kamu 2003 vs kamu sekarang</span>
+      <span class="tape corner">kau 2003 vs kau sekarang</span>
       <h2>Main Tape</h2>
       <p class="sub">Game ritme dari rekaman kalian sendiri. Upload kaset latihan lama, not-nya dibuat otomatis dari suaranya.</p>
 
@@ -1034,7 +1034,7 @@ body.ktNoScroll{overflow:hidden}
         <button class="gLink" id="gBack">← Ganti email</button>
       </div>
       <div id="gStepName" hidden>
-        <h2 class="gH">Kamu yang mana?</h2>
+        <h2 class="gH">Kau yang mana?</h2>
         <p class="gP">Pilih sekali aja. Nama yang sudah diambil nggak bisa dipilih.</p>
         <div class="gNames" id="gNames"></div>
       </div>
@@ -1045,7 +1045,7 @@ body.ktNoScroll{overflow:hidden}
       </div>
       <div class="msg gMsg" id="gMsg"></div>
     </div>
-    <p class="gFoot">Cuma buat 7 orang. Belum diundang? Minta admin nambahin email kamu.<br><span class="dhcFoot">— Destruction Hip Core since Rumbai —</span></p>
+    <p class="gFoot">Cuma buat 7 orang. Belum diundang? Minta admin nambahin email kau.<br><span class="dhcFoot">— Destruction Hip Core since Rumbai —</span></p>
   </div>
 </div>
 
@@ -1516,7 +1516,7 @@ function renderGrid(){
   const lockNote=$('#relayLockNote'); if(lockNote) lockNote.remove();
   if(MODE==='relay'&&!myTurn()){
     const n=document.createElement('div'); n.id='relayLockNote'; n.className='relayLock';
-    n.innerHTML=`Giliran <b>${esc(memberName(curMember()))}</b>. Kamu bisa dengar progresnya; dia yang ngisi dari HP-nya. <button class="small" id="relayTake">Isi buat dia</button>`;
+    n.innerHTML=`Giliran <b>${esc(memberName(curMember()))}</b>. Kau bisa dengar progresnya; dia yang ngisi dari HP-nya. <button class="small" id="relayTake">Isi buat dia</button>`;
     el.parentNode.insertBefore(n,el); el.classList.add('ro');
     n.querySelector('#relayTake').onclick=()=>{ RELAY_OVERRIDE=true; renderRelay(); };
   } else el.classList.remove('ro');
@@ -1540,7 +1540,7 @@ function miniStrip(grid){
 }
 function renderLayers(){
   const R=S.relay, box=$('#layers');
-  if(R.turn===0){ box.innerHTML='<p class="sub" style="margin:0">Belum ada layer. Kamu yang buka lagunya, jadi kamu yang set tempo.</p>'; return; }
+  if(R.turn===0){ box.innerHTML='<p class="sub" style="margin:0">Belum ada layer. Kau yang buka lagunya, jadi kau yang set tempo.</p>'; return; }
   box.innerHTML=R.order.map((mi,idx)=>{
     if(idx>=R.turn) return '';
     const L=R.layers[mi]; if(!L) return '';
@@ -2913,7 +2913,7 @@ function renderJames(){
     if(!$('#jbLockMsg').dataset.hold) $('#jbLockMsg').textContent=msgs[JB.stage];
     const n=Math.max(6,JB.pin.length);
     $('#jbDots').innerHTML=Array.from({length:Math.min(8,n)},(_,i)=>`<i class="${i<JB.pin.length?'on':''}"></i>`).join('');
-    $('#jbFine').textContent=JB.stage==='enter'?'Satu PIN buat bertujuh. Tanya langsung ke yang bikin.':'Kamu yang pertama. PIN ini satu-satunya kunci buat bertujuh: kasih tahu langsung (jangan lewat chat). Kalau lupa, isi ruangan nggak bisa dibuka lagi.';
+    $('#jbFine').textContent=JB.stage==='enter'?'Satu PIN buat bertujuh. Tanya langsung ke yang bikin.':'Kau yang pertama. PIN ini satu-satunya kunci buat bertujuh: kasih tahu langsung (jangan lewat chat). Kalau lupa, isi ruangan nggak bisa dibuka lagi.';
     return;
   }
   $('#jbModes').innerHTML=Object.entries(JB_MODES).map(([k,v])=>`<button data-mode="${k}" class="${JB.mode===k?'sel':''}">${v.l}</button>`).join('');
@@ -2932,7 +2932,7 @@ function renderJames(){
       <div class="dtext">${esc(s.text)}</div>
       <div class="dreact">${JB_REACT.map(([k,l])=>`<button data-react="${k}">${l}${s.r&&s.r[k]?' '+s.r[k]:''}</button>`).join('')}</div>
       ${s.replies&&s.replies.length?`<div class="dreplies">${s.replies.map(r=>`<div class="dreply"><b>${esc(r.from==='anon'?'Agen Anonim':BAND[+r.from]||'?')}:</b> ${esc(r.text)}</div>`).join('')}</div>`:''}
-      <div class="drow"><select data-rfrom>${fromOpts(JB.from)}</select><input type="text" data-rtext maxlength="400" placeholder="${s.mode==='dengar'?'Cukup bilang kamu dengar…':'Balas…'}"><button class="small" data-reply>Kirim</button></div>
+      <div class="drow"><select data-rfrom>${fromOpts(JB.from)}</select><input type="text" data-rtext maxlength="400" placeholder="${s.mode==='dengar'?'Cukup bilang kau dengar…':'Balas…'}"><button class="small" data-reply>Kirim</button></div>
       <div class="row" style="margin:10px 0 0"><span class="spacer"></span><button class="small dark" data-shred>Hancurkan berkas</button></div>
     </div>`;
   }).join('');
@@ -3353,7 +3353,7 @@ async function enterApp(){
 function sessionLost(){
   if(!CLOUD&&!entered) return;
   CLOUD=false; ME=null; $('#acctOverlay').hidden=true; $('#acctBtn').hidden=true;
-  showGate(true); gateStep('gStepEmail'); $('#gMsg').textContent='Sesi kamu habis. Masuk lagi ya.';
+  showGate(true); gateStep('gStepEmail'); $('#gMsg').textContent='Sesi kau habis. Masuk lagi ya.';
 }
 // Make sure we still have a valid sign-in before doing something that needs it.
 async function needSession(){
@@ -3549,7 +3549,7 @@ function renderKereta(){
   if(!$('#scenery').innerHTML) $('#scenery').innerHTML=scenerySVG()+scenerySVG();
   $('#bikeBox').innerHTML=bikeSVG(BK.who);
   const hist=(S.bike&&S.bike.hist)||[];
-  $('#bkCap').textContent=hist[0]?`“${hist[0].caption}” — ${hist[0].by}`:'Masih standar pabrik. Kamu yang modif pertama?';
+  $('#bkCap').textContent=hist[0]?`“${hist[0].caption}” — ${hist[0].by}`:'Masih standar pabrik. Kau yang modif pertama?';
   $('#bkHist').innerHTML=hist.slice(1,8).map(h=>`<div><b>${esc(h.by)}</b>: ${esc(h.prompt)} <span class="hint">→ ${esc(h.caption)}</span></div>`).join('');
   $('#bkModBox').classList.toggle('off',!CLOUD);
   $('#bkWho').innerHTML=BAND.map(n=>{ const i=BK.who.indexOf(n); return `<button data-bk="${n}" class="${i>=0?'sel':''}">${i===0?'🏍 ':''}${n}${i>0?' +'+i:''}</button>`; }).join('');
@@ -3666,7 +3666,7 @@ function renderKuis(){
     h+=`<div style="display:flex;align-items:center;gap:14px;margin:4px 0 6px"><div class="qzBig">${r}/10</div><div><b>${p} poin</b><br><span class="hint" style="margin:0">${['Remedial dulu ya.','Remedial dulu ya.','Remedial dulu ya.','Masih bisa dikatrol.','Lumayan, naik kelas.','Lumayan, naik kelas.','Lumayan, naik kelas.','Ranking 10 besar.','Juara kelas!','Juara umum!','Juara umum!'][r]}</span></div></div>
       ${(()=>{ const twins=qzBoard(wk).filter(x=>x.right===r&&x.name!==me).map(x=>x.name); return twins.length?`<div class="akakBig" style="background:linear-gradient(135deg,#9ff0e0,#3cb8a0);font-size:18px">🤝 MANDAN AWARD 🤝<div style="font-family:inherit;font-size:12px;font-weight:400">Skornya sama-sama ${r}/10 dengan ${twins.map(esc).join(', ')}.</div></div>`:''; })()}
       <p class="hint" style="margin:0 0 8px">💰 ${(()=>{ const e=suzEarn(me).find(x=>x.wk===wk); return e?`+${suzRp(e.c)} masuk saldo Suzuya${wk===weekKey()?' (bonus juara dihitung Senin)':''}.`:''; })()}</p>
-      ${r===10?'<div class="akakBig">🏅 AKAK AWARD 🏅<div style="font-family:inherit;font-size:12px;font-weight:400">Sempurna 10/10. Kamu akak minggu ini.</div></div>':''}
+      ${r===10?'<div class="akakBig">🏅 AKAK AWARD 🏅<div style="font-family:inherit;font-size:12px;font-weight:400">Sempurna 10/10. Kau akak minggu ini.</div></div>':''}
       <div class="row" style="gap:8px;flex-wrap:wrap"><button class="small" id="qzMyRev">Lihat pembahasan</button>${qzWaBtn(qzBoardText(wk),'Pamer skor ke WA')}</div>`;
   }
   const board=qzBoard(wk), played=new Set(board.map(b=>b.name)), isMandan=qzMandan(board);
@@ -3738,7 +3738,7 @@ function renderQzReview(wk){
   const Q=S.quiz[wk], all=Object.values(S.qres).filter(r=>r.week===wk&&r.done), me=S.qres[qzId(wk,qzName())];
   let h=`<div class="qzHead"><div><div class="hint" style="margin:0">${weekRange(wk)}</div><div class="qzSubj" style="font-size:24px">${esc(Q.subject)}</div></div><button class="small" id="qzBack">Kembali</button></div>`;
   h+=Q.qs.map((q,i)=>{ const who=all.filter(r=>r.ans[i]&&r.ans[i].p===q.a).map(r=>r.name);
-    const mineA=me&&me.ans[i]; const myTxt=mineA?(mineA.p===q.a?'✅':mineA.p<0?'⏱ kehabisan waktu':`❌ kamu jawab ${'ABCD'[mineA.p]}`):'';
+    const mineA=me&&me.ans[i]; const myTxt=mineA?(mineA.p===q.a?'✅':mineA.p<0?'⏱ kehabisan waktu':`❌ kau jawab ${'ABCD'[mineA.p]}`):'';
     return `<div class="qzRev"><p><b>${i+1}. ${esc(q.q)}</b></p>${q.c.map((c,k)=>`<p style="${k===q.a?'font-weight:700;color:#2d7a43':'color:#555'}">${'ABCD'[k]}. ${esc(c)}${k===q.a?' ✓':''}</p>`).join('')}
       <p class="hint" style="margin:6px 0 0">${myTxt} ${esc(q.x||'')}<br>Yang benar: ${who.length?who.map(esc).join(', '):'nggak ada'}</p></div>`; }).join('');
   $('#kuisBox').innerHTML=h;
@@ -3771,7 +3771,7 @@ function renderCito(){
   if(!all.length) h=`<div class="cday" style="margin:auto">Masih sepi. Mulai bongak, atau tekak yang lain.</div>`;
   all.forEach(m=>{
     const d=new Date(m.at), dk=d.toDateString(); if(dk!==day){ day=dk; h+=`<div class="cday">${chatDay(d)}</div>`; }
-    if(m.k==='n') h+=`<div class="cn">👊 ${esc(m.by)} nekak ${m.to==='*'?'semua':esc(m.to===me?'kamu':m.to)}<small>${m.t?esc(m.t)+' · ':''}${hhmm(d)}</small></div>`;
+    if(m.k==='n') h+=`<div class="cn">👊 ${esc(m.by)} nekak ${m.to==='*'?'semua':esc(m.to===me?'kau':m.to)}<small>${m.t?esc(m.t)+' · ':''}${hhmm(d)}</small></div>`;
     else h+=`<div class="cm ${m.by===me?'me':''}">${m.by===me?'':`<b>${esc(m.by)}</b>`}${esc(m.t)}<small>${hhmm(d)}</small></div>`;
   });
   log.innerHTML=h;
@@ -3817,7 +3817,7 @@ function chatIncoming(m){
   setTimeout(()=>document.body.classList.remove('tekaked'),1000);
   document.querySelectorAll('.tekakToast').forEach(x=>x.remove());
   const d=document.createElement('div'); d.className='tekakToast';
-  d.innerHTML=`<b>TEKAK!</b><span>${esc(m.by)} nekak ${m.to==='*'?'semua':'kamu'}: “${esc(m.t||'')}”</span><button class="small" data-open="1">Buka Cito</button> <button class="small dark">Nanti</button>`;
+  d.innerHTML=`<b>TEKAK!</b><span>${esc(m.by)} nekak ${m.to==='*'?'semua':'kau'}: “${esc(m.t||'')}”</span><button class="small" data-open="1">Buka Cito</button> <button class="small dark">Nanti</button>`;
   d.onclick=e=>{ if(e.target.dataset.open) switchTab('cito'); if(e.target.closest('button')) d.remove(); };
   document.body.appendChild(d); setTimeout(()=>d.remove(),9000);
 }
@@ -4015,7 +4015,7 @@ function tmBar(label,val,max,col){ const p=Math.max(4,Math.min(100,val/max*100))
 function tmCarSVG(car){
   const L=tmLook(car), R=tmRollers(car), wheels=[[-1,-32],[1,-32],[-1,30],[1,30]];
   const roller=([px,py],dbl)=>`<circle cx="${px}" cy="${py}" r="5" fill="${R.gold?'#d8b24a':'#e9e9e9'}" stroke="#111" stroke-width="1.4"/>${dbl?`<circle cx="${px}" cy="${py}" r="2.2" fill="none" stroke="#111" stroke-width="1.2"/>`:''}`;
-  return `<svg viewBox="-40 -62 80 124" class="tmCarSvg" role="img" aria-label="Mobil kamu dari atas">
+  return `<svg viewBox="-40 -62 80 124" class="tmCarSvg" role="img" aria-label="Mobil kau dari atas">
     <rect x="-26" y="-44" width="56" height="98" fill="rgba(0,0,0,.28)"/>
     <rect x="-15" y="-44" width="30" height="88" fill="#3a3d44"/>
     <path d="M-28,-52 L28,-52 L22,-44 L-22,-44 Z" fill="#2a2c31"/><rect x="-28" y="44" width="56" height="6" fill="#2a2c31"/>
@@ -4746,7 +4746,7 @@ function renderSuzuya(){
   const me=kmMe(), box=$('#suzBox'); if(!box) return;
   if(!ME){ box.innerHTML='<p class="hint">Masuk dulu buat belanja.</p>'; return; }
   const saldo=suzSaldo(me), room=kmRoom(me), own=suzOwned(room), earn=suzEarn(me);
-  let h=`<div class="suzWal"><div style="flex:1"><div class="hint" style="margin:0">Saldo kamu</div><b>${suzRp(saldo)}</b></div><button class="small" data-suzgo="kamar">Ke kamarku</button></div>`;
+  let h=`<div class="suzWal"><div style="flex:1"><div class="hint" style="margin:0">Saldo kau</div><b>${suzRp(saldo)}</b></div><button class="small" data-suzgo="kamar">Ke kamarku</button></div>`;
   if(SUZ.msg) h+=`<div class="suzMsg">${SUZ.msg}</div>`;
   h+=`<details style="margin:0 0 12px"><summary class="hint" style="cursor:pointer">Dari mana uangnya?</summary><p class="hint" style="margin:6px 0">Tiap poin kuis = Rp 100. Bonus: Akak Award ${suzRp(SUZ_BONUS.akak)}, juara minggu ${suzRp(SUZ_BONUS.juara)} (masuk setelah minggunya selesai), Mandan Award ${suzRp(SUZ_BONUS.mandan)}.</p>
     <table class="qzTbl">${earn.length?earn.slice().reverse().map(e=>`<tr><td>${weekRange(e.wk)}<br><b>${esc(e.subj)}</b> ${e.akak?'🏅':''}${e.juara?'👑':''}${e.mandan?'🤝':''}</td><td>${suzRp(e.c)}</td></tr>`).join(''):'<tr><td class="no">Belum ada pemasukan. Kerjain kuis minggu ini dulu.</td></tr>'}
@@ -4798,7 +4798,7 @@ async function suzThumbs(){
 function renderKamar(){
   const me=kmMe(); KM.who=KM.who||me; const n=KM.who, mine=n===me, room=kmRoom(n), r=S.rooms[n];
   $('#kmWho').innerHTML=BAND.concat(BAND.includes(me)?[]:[me]).map(x=>`<button class="small ${x===n?'sel':''}" data-kw="${esc(x)}">${esc(x===me?'Kamarku':x)}</button>`).join('');
-  $('#kmTitle').textContent=mine?'Kamar kamu':`Kamar ${n}`;
+  $('#kmTitle').textContent=mine?'Kamar kau':`Kamar ${n}`;
   const cap=$('#kmCap'); if(cap) cap.textContent=`Kamar ${n} · 2002`; // the 2D painter only runs until 3D is ready, so the caption is set here
   $('#kmNote').textContent=mine?(KM.pick?`Ketuk ruangan buat taruh ${KM_ITEMS[KM.pick].name.toLowerCase()}.`:KM.sel!=null?'Ketuk tempat lain buat mindahin, atau pakai tombol di bawah.':'Pilih barang di bawah, lalu ketuk lantai atau dinding. Ketuk barang buat geser atau putar.')
     :(room.items.length?(r&&r.at?`Terakhir diubah ${momDate(r.at)}.`:''):`Kamar ${n} masih kosong. Belum menang kuis kayaknya.`);

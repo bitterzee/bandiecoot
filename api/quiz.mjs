@@ -97,6 +97,7 @@ const system = (subject) => [
   'Keep questions short enough to read on a phone. For calculations, use numbers that work out cleanly without a calculator.',
   'A light nostalgic or local touch (Riau, Pekanbaru, Sungai Siak, early-2000s) is welcome now and then, but the content must stay correct subject matter.',
   EXTRA[subject] || '',
+  'When the Indonesian text addresses the reader as "you", use "kau", never "kamu" (Bahasa Inggris questions stay in English).',
   'Always answer by calling make_quiz.',
 ].filter(Boolean).join('\n');
 
