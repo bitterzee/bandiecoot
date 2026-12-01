@@ -28,15 +28,34 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 header{position:relative;padding:18px 0 6px}
 .logo{font-family:Anton,Impact,sans-serif;font-size:clamp(46px,14vw,88px);line-height:.88;letter-spacing:1px;text-transform:uppercase;margin:0;color:var(--paper);text-shadow:4px 4px 0 var(--red)}
 .tagline{font-family:'Special Elite',monospace;color:var(--mut);margin:10px 0 0}
-.rkDeck{display:flex;align-items:center;gap:10px;padding:12px;margin:4px 0 12px;background:linear-gradient(#3a3a40,#1d1d22);border:3px solid var(--ink);border-radius:10px;box-shadow:4px 4px 0 var(--ink)}
-.rkReel{width:46px;height:46px;flex:none;border-radius:50%;background:radial-gradient(circle,#ddd 0 18%,#222 19% 30%,#6b4a2b 31% 62%,#2a1a10 63%);border:3px solid #ccc;position:relative}
-.rkReel::after{content:'';position:absolute;inset:6px;border-radius:50%;background:conic-gradient(transparent 0 20deg,#ccc 20deg 30deg,transparent 30deg 140deg,#ccc 140deg 150deg,transparent 150deg 260deg,#ccc 260deg 270deg,transparent 270deg);mask:radial-gradient(circle,#000 40%,transparent 41%)}
-.rkDeck.on .rkReel{animation:rkSpin 1.6s linear infinite}
-@keyframes rkSpin{to{transform:rotate(360deg)}}
-.rkWin{flex:1;min-width:0;background:#f4efe2;border:2px solid var(--ink);padding:6px 8px;display:flex;flex-direction:column;gap:3px}
-.rkWin b{font-family:'Special Elite',monospace;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rkWin small{font-family:'Space Mono',monospace;font-size:11px;color:#555}
-.rkWin input{width:100%;accent-color:#c8102e;margin:0}
+.hu{margin:4px 0 14px;padding:8px 8px 10px;border-radius:9px;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);
+  background:linear-gradient(#5c5e66 0,#2b2c31 9%,#1a1b1f 55%,#2a2b30 86%,#b9bcc4 87%,#8d9098 100%);position:relative}
+.hu::before{content:'';position:absolute;left:10px;right:10px;top:-7px;height:7px;background:repeating-linear-gradient(90deg,#333 0 6px,#1b1b1b 6px 9px);border:2px solid var(--ink);border-bottom:0;border-radius:3px 3px 0 0}
+.huTop{display:flex;justify-content:space-between;align-items:center;padding:0 6px 6px;font-family:'Space Mono',monospace;font-size:8px;color:#c9ccd4;letter-spacing:1px}
+.huTop b{font-family:Anton,Impact,sans-serif;font-size:12px;letter-spacing:3px;font-style:italic;color:#e8eaf0;text-shadow:0 1px 0 #000}
+.huMid{display:flex;align-items:center;gap:5px}
+.huKnob{flex:none;width:44px;height:44px;border-radius:50%;padding:0;border:3px solid #9da1aa;box-shadow:0 0 0 2px #111,inset 0 3px 6px rgba(255,255,255,.18),0 3px 0 #000;
+  background:radial-gradient(circle at 40% 35%,#5a5c63 0,#2b2c31 38%,#141518 70%),repeating-conic-gradient(#222 0 6deg,#333 6deg 12deg);position:relative;cursor:pointer}
+.huKnob i{position:absolute;inset:7px;border-radius:50%;background:repeating-conic-gradient(rgba(255,255,255,.08) 0 5deg,transparent 5deg 10deg),radial-gradient(circle at 40% 35%,#45474e,#17181b)}
+.huKnob:active i{transform:rotate(25deg)}
+.huLcdWrap{flex:1;min-width:0;position:relative;border:2px solid #000;border-radius:4px;overflow:hidden;box-shadow:inset 0 0 0 2px #2a3e5e,0 0 12px rgba(80,170,255,.35);background:#071a33}
+.huLcdWrap canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
+.huLcdWrap::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px),linear-gradient(160deg,rgba(255,255,255,.14),transparent 40%)}
+.huTxt{position:absolute;left:0;right:0;top:4px;display:flex;flex-direction:column;gap:3px;padding:0 6px;font-family:'Press Start 2P',monospace;color:#bff4ff;text-shadow:0 0 4px #39c6ff;font-size:7px;line-height:1.4}
+.huMarq{flex:1;min-width:0;overflow:hidden;white-space:nowrap}
+.huMarq b{display:inline-block;font-weight:400}
+.hu.on .huMarq b.long{animation:huMarq 9s linear infinite;padding-left:100%}
+@keyframes huMarq{to{transform:translateX(-100%)}}
+.huTxt small{font-size:6px;opacity:.85}
+.huPad{flex:none;display:grid;grid-template-columns:repeat(3,14px);grid-template-rows:repeat(3,14px);gap:1px;padding:3px;background:#0e2212;border:2px solid #000;border-radius:5px}
+.huPad button{padding:0;border:0;border-radius:2px;background:#2fbf4a;color:#062a0c;font-size:7px;line-height:14px;box-shadow:inset 0 1px 0 #8ef59f,0 0 5px rgba(47,191,74,.6);cursor:pointer}
+.huPad button:nth-child(1){grid-column:2;grid-row:1}.huPad button:nth-child(2){grid-column:1;grid-row:2;transform:none}.huPad button:nth-child(3){grid-column:2;grid-row:2;background:#d8ffe0;font-size:6px}.huPad button:nth-child(4){grid-column:3;grid-row:2}.huPad button:nth-child(5){grid-column:2;grid-row:3}
+.huBot{display:flex;align-items:center;gap:5px;margin-top:8px;padding:0 4px}
+.huSrc{font-family:'Space Mono',monospace;font-size:8px;color:#222;background:linear-gradient(#e6e8ec,#a9acb4);border:1px solid #555;border-radius:3px;padding:1px 5px}
+.huPre{flex:1;display:flex;gap:4px;justify-content:center}
+.huPre button{flex:1;max-width:38px;height:16px;padding:0;border:1px solid #444;border-radius:3px;background:linear-gradient(#f2f3f6,#9fa3ab);font-family:'Space Mono',monospace;font-size:8px;color:#222;cursor:pointer}
+.huPre button.on{background:linear-gradient(#bff4ff,#39c6ff);color:#04203a}
+#rkSeek{display:block;width:calc(100% - 8px);margin:8px 4px 0;accent-color:#39c6ff}
 .rkRow{display:flex;align-items:center;gap:10px;padding:8px 6px;border-bottom:2px dashed rgba(0,0,0,.18)}
 .rkRow.on{background:#fff1c2}
 .rkRow .no{font-family:Anton,Impact,sans-serif;font-size:20px;width:26px;text-align:center;color:#c8102e}
@@ -620,7 +639,18 @@ body.ktNoScroll{overflow:hidden}
       <span class="tape corner">side A · rekaman asli</span>
       <h2>Rekaman</h2>
       <p class="sub">Lagu yang beneran direkam. Tap buat dengar, upload rekaman baru dari HP (maks 20 MB).</p>
-      <div class="rkDeck" id="rkDeck"><div class="rkReel"></div><div class="rkWin"><b id="rkNow">Pilih lagu</b><small id="rkTime">--:--</small><input type="range" id="rkSeek" min="0" max="1000" value="0" aria-label="Posisi lagu"></div><div class="rkReel"></div></div>
+      <div class="hu" id="rkDeck">
+        <div class="huTop"><span>MOSFET 50W×4</span><b>BANDIECOOT</b><span>DHC-2004</span></div>
+        <div class="huMid">
+          <button class="huKnob" data-hu="prev" aria-label="Lagu sebelumnya"><i></i></button>
+          <div class="huLcdWrap"><canvas id="huLcd" width="240" height="132"></canvas>
+            <div class="huTxt"><div class="huMarq"><b id="rkNow">PILIH LAGU</b></div><small id="rkTime">--:--</small></div></div>
+          <div class="huPad"><button data-hu="up" aria-label="Maju 10 detik">▲</button><button data-hu="prev" aria-label="Sebelumnya">◀</button><button data-hu="play" class="mid" aria-label="Putar atau jeda">▶</button><button data-hu="next" aria-label="Berikutnya">▶</button><button data-hu="down" aria-label="Mundur 10 detik">▼</button></div>
+          <button class="huKnob" data-hu="next" aria-label="Lagu berikutnya"><i></i></button>
+        </div>
+        <div class="huBot"><span class="huSrc">SRC</span><span class="huPre" id="huPre"></span><span class="huSrc">EQ</span></div>
+        <input type="range" id="rkSeek" min="0" max="1000" value="0" aria-label="Posisi lagu">
+      </div>
       <div id="rkList"></div>
       <div class="rkUp"><input type="text" id="rkTitle" maxlength="80" placeholder="Judul (kosongin = dari file)"><label class="btnlike">＋ Upload<input type="file" id="rkFile" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac" multiple hidden></label></div>
       <div class="hint" id="rkMsg"></div>
@@ -4759,7 +4789,52 @@ function renderRekaman(){
   box.innerHTML=ts.length?ts.map((t,i)=>`<div class="rkRow ${RK.cur===t.id?'on':''}"><span class="no">${i+1}</span><div class="ti"><b>${esc(t.title)}</b><small>${esc(t.by||'?')} · ${rkFmt(t.dur)} · ${momDate(t.at)}</small></div>
       <button class="small ${RK.cur===t.id&&!$('#rkAudio').paused?'dark':''}" data-rkp="${t.id}">${RK.cur===t.id&&!$('#rkAudio').paused?'❚❚':'▶'}</button>${t.by===me?`<button class="small" data-rkdel="${t.id}" aria-label="Hapus">✕</button>`:''}</div>`).join('')
     :'<p class="hint">Belum ada rekaman. Upload yang pertama.</p>';
-  const cur=S.tracks[RK.cur]; $('#rkNow').textContent=cur?cur.title:'Pilih lagu';
+  const cur=S.tracks[RK.cur], now=$('#rkNow'); now.textContent=cur?cur.title.toUpperCase():(ts.length?'PILIH LAGU':'KASET KOSONG'); now.classList.remove('long'); requestAnimationFrame(()=>now.classList.toggle('long',now.scrollWidth>now.parentNode.clientWidth+2));
+  $('#huPre').innerHTML=ts.slice(0,6).map((t,i)=>`<button data-hu="pre" data-id="${t.id}" class="${RK.cur===t.id?'on':''}">${i+1}</button>`).join('');
+  huLcdStart();
+}
+// the head unit's buttons
+$('#rkDeck').addEventListener('click',e=>{ const b=e.target.closest('[data-hu]'); if(!b) return; const a=$('#rkAudio'), ts=rkList(); if(!ts.length) return;
+  const i=ts.findIndex(t=>t.id===RK.cur), k=b.dataset.hu;
+  if(k==='pre') return rkPlay(b.dataset.id);
+  if(k==='play') return rkPlay(RK.cur||ts[0].id);
+  if(k==='next') return rkPlay(ts[(i+1)%ts.length].id);
+  if(k==='prev') return rkPlay(ts[(i-1+ts.length)%ts.length].id);
+  if((k==='up'||k==='down')&&a.duration) a.currentTime=Math.max(0,Math.min(a.duration-1,a.currentTime+(k==='up'?10:-10)));
+});
+// LCD: a night race circuit; while a song plays, a race car screams past every few seconds
+const HU={raf:0,t0:0,last:0};
+function huLcdStart(){ if(HU.raf) return; HU.t0=performance.now(); const loop=t=>{ HU.raf=0; if(curTab()!=='relay'||document.hidden) return; huLcdDraw(t); HU.raf=requestAnimationFrame(loop); }; HU.raf=requestAnimationFrame(loop); }
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&curTab()==='relay') huLcdStart(); });
+function huLcdDraw(t){
+  const cv=$('#huLcd'); if(!cv) return; const c=cv.getContext('2d'), W=cv.width, H=cv.height, a=$('#rkAudio'), playing=a&&!a.paused;
+  const sp=(playing?1:.25), tt=(t-HU.t0)/1000;
+  const sky=c.createLinearGradient(0,0,0,H*.62); sky.addColorStop(0,'#04122a'); sky.addColorStop(1,'#0e3f7a'); c.fillStyle=sky; c.fillRect(0,0,W,H);
+  c.fillStyle='#8fe6ff'; for(let i=0;i<26;i++){ const x=(i*97%W), y=14+(i*53%30); if((i+Math.floor(tt*2))%5) c.fillRect(x,y,1,1); }
+  c.fillStyle='#bff4ff'; c.beginPath(); c.arc(W*.86,40,7,0,7); c.fill(); c.fillStyle='#0e2a55'; c.beginPath(); c.arc(W*.86+4,38,6,0,7); c.fill();
+  const off1=(tt*12*sp)%W; c.fillStyle='#123a6e'; // far skyline
+  for(let k=0;k<2;k++) for(let i=0;i<16;i++){ const x=i*22-off1+k*W*1.1, h=10+(i*37%22); c.fillRect(x,H*.6-h,18,h); }
+  c.fillStyle='#4fd2ff'; for(let k=0;k<2;k++) for(let i=0;i<16;i++){ const x=i*22-off1+k*W*1.1, h=10+(i*37%22); for(let y=H*.6-h+3;y<H*.6-2;y+=4) if((i+y)%3) c.fillRect(x+4,y,2,1),c.fillRect(x+10,y,2,1); }
+  const off2=(tt*60*sp)%40; c.fillStyle='#1a5aa0'; c.fillRect(0,H*.6,W,6); // grandstand
+  c.fillStyle='#5fe0ff'; for(let x=-off2;x<W;x+=40) c.fillRect(x,H*.6,20,2);
+  const roadY=H*.66; c.fillStyle='#0a1830'; c.fillRect(0,roadY,W,H-roadY);
+  const off3=(tt*240*sp)%24; for(let x=-off3;x<W;x+=24){ c.fillStyle='#ff4a5a'; c.fillRect(x,roadY,12,4); c.fillStyle='#e8fbff'; c.fillRect(x+12,roadY,12,4); } // kerb
+  c.fillStyle='#7fdcff'; const off4=(tt*300*sp)%30; for(let x=-off4;x<W;x+=30) c.fillRect(x,roadY+20,16,2);
+  if(playing){ const cyc=3.4, p=((tt%cyc)/cyc), x=-130+p/.7*(W+260); if(p<.7) huCar(c,x,roadY+17,tt); }
+  else { c.fillStyle='rgba(191,244,255,.9)'; c.font='8px "Press Start 2P",monospace'; c.textAlign='center'; if(Math.floor(tt*1.4)%2) c.fillText(rkList().length?'▶ PLAY':'NO TAPE',W/2,H*.86); }
+}
+function huCar(c,x,y,tt){
+  c.save(); c.translate(x,y);
+  c.fillStyle='rgba(143,230,255,.55)'; for(let i=0;i<6;i++) c.fillRect(-70-i*14,-10+i*3,40+i*6,1.5); // speed lines
+  c.fillStyle=Math.floor(tt*30)%2?'#ffb347':'#ff5a3c'; c.beginPath(); c.moveTo(-6,-6); c.lineTo(-22,-4); c.lineTo(-6,-2); c.fill(); // exhaust flame
+  c.fillStyle='#ff3b4e'; c.beginPath(); c.moveTo(-4,-1); c.lineTo(4,-12); c.lineTo(30,-14); c.lineTo(40,-24); c.lineTo(58,-24); c.lineTo(66,-14); c.lineTo(104,-10); c.lineTo(112,-3); c.lineTo(112,1); c.lineTo(-4,1); c.fill();
+  c.fillStyle='#e8fbff'; c.fillRect(8,-8,92,2); c.fillStyle='#0a1830'; c.beginPath(); c.moveTo(42,-22); c.lineTo(56,-22); c.lineTo(62,-14); c.lineTo(38,-14); c.fill();
+  c.fillStyle='#ffe066'; c.beginPath(); c.arc(50,-18,3,0,7); c.fill();
+  c.fillStyle='#e8fbff'; c.fillRect(-8,-20,12,3); c.fillRect(-2,-18,3,12); // rear wing
+  c.fillStyle='#bff4ff'; c.font='7px "Press Start 2P",monospace'; c.fillText('04',70,-4);
+  [[18,2],[92,2]].forEach(([wx,wy])=>{ c.fillStyle='#050a14'; c.beginPath(); c.arc(wx,wy,9,0,7); c.fill(); c.strokeStyle='#8fe6ff'; c.lineWidth=1.5; c.beginPath(); c.arc(wx,wy,5,0,7); c.stroke();
+    c.save(); c.translate(wx,wy); c.rotate(tt*40); c.beginPath(); c.moveTo(-5,0); c.lineTo(5,0); c.moveTo(0,-5); c.lineTo(0,5); c.stroke(); c.restore(); });
+  c.restore();
 }
 async function rkUrl(t){ const c=RK.url[t.id]; if(c&&c.exp>Date.now()) return c.u;
   const {data}=await sb.storage.from('media').createSignedUrl(t.path,3600).catch(()=>({data:null})); const u=data&&data.signedUrl; if(u) RK.url[t.id]={u,exp:Date.now()+50*60e3}; return u; }
@@ -4773,7 +4848,7 @@ async function rkPlay(id){
 (()=>{ const a=$('#rkAudio'); if(!a) return; const deck=$('#rkDeck'), seek=$('#rkSeek'); let drag=false;
   const upd=()=>{ $('#rkTime').textContent=`${rkFmt(a.currentTime)} / ${rkFmt(a.duration||(S.tracks[RK.cur]||{}).dur)}`; if(!drag&&a.duration) seek.value=Math.round(a.currentTime/a.duration*1000); };
   a.addEventListener('timeupdate',upd); a.addEventListener('loadedmetadata',upd);
-  ['play','pause'].forEach(ev=>a.addEventListener(ev,()=>{ deck.classList.toggle('on',!a.paused); renderRekaman(); }));
+  ['play','pause'].forEach(ev=>a.addEventListener(ev,()=>{ deck.classList.toggle('on',!a.paused); const m=deck.querySelector('.huPad .mid'); if(m) m.textContent=a.paused?'▶':'❚❚'; renderRekaman(); }));
   a.addEventListener('ended',()=>{ const ts=rkList(), i=ts.findIndex(t=>t.id===RK.cur); if(ts[i+1]) rkPlay(ts[i+1].id); });   // keep the tape rolling
   seek.addEventListener('input',()=>{ drag=true; if(a.duration) $('#rkTime').textContent=`${rkFmt(seek.value/1000*a.duration)} / ${rkFmt(a.duration)}`; });
   seek.addEventListener('change',()=>{ drag=false; if(a.duration) a.currentTime=seek.value/1000*a.duration; });
