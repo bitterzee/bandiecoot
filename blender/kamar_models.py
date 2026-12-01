@@ -519,15 +519,83 @@ box(.55, .95, .5, .9, .15, .16, '#f4f0e2', 0)
 sph(.5, 1.1, .18, .32, '#f1c060', sc=(1, .55, .08), rot=(0, 0, .5))
 finish('pizza')
 
-# skate [.9, .3, 3]: skateboard leaning on the wall
-box(.15, .75, .05, .17, 0, 3, '#2a2a2a', .05, rot=(-.18, 0, 0))
-PARTS[-1].location = (.45, -.25, 1.48)
-box(.2, .7, .17, .19, .6, 2.4, '#f4f0e2', 0, rot=(-.18, 0, 0))
-PARTS[-1].location = (.45, -.36, 1.5)
-for z in (.6, 2.3):
-    for u in (.2, .7):
-        cyl(u, .35 - z * .18 * .6, 0, .1, .08, '#e2c44c', axis='Y', seg=14)
-        PARTS[-1].location.z = z
+# skate [.9, .9, 3]: popsicle skateboard leaning on the wall, wheels facing the room
+def _skate():
+    import bmesh
+    from mathutils import Matrix, Vector
+    start = len(PARTS)
+    L, Wd, T = 1.5, .4, .045                      # half length, half width, deck thickness
+    # deck outline: straight sides with fully rounded nose and tail, built as a thin slab
+    pts = []
+    for i in range(24):                           # tail arc
+        a = math.pi + i / 23 * math.pi
+        pts.append((Wd * math.cos(a), -L + Wd + Wd * math.sin(a)))
+    for i in range(24):                           # nose arc
+        a = i / 23 * math.pi
+        pts.append((Wd * math.cos(a), L - Wd + Wd * math.sin(a)))
+    def deck(z0, z1, col):
+        me = bpy.data.meshes.new('deck'); bm = bmesh.new()
+        # rings of the outline at several widths so the kicktails can bend smoothly
+        lo = [bm.verts.new((x, y, z0)) for x, y in pts]
+        hi = [bm.verts.new((x, y, z1)) for x, y in pts]
+        bm.faces.new(lo[::-1]); bm.faces.new(hi)
+        n = len(pts)
+        for i in range(n):
+            bm.faces.new((lo[i], lo[(i + 1) % n], hi[(i + 1) % n], hi[i]))
+        bmesh.ops.subdivide_edges(bm, edges=[e for e in bm.edges if abs(e.verts[0].co.y - e.verts[1].co.y) > .3], cuts=12, use_grid_fill=True)
+        for v in bm.verts:                        # kicktails: bend up past the trucks, slight concave across
+            y = abs(v.co.y)
+            if y > 1.0:
+                v.co.z += .55 * (y - 1.0) ** 2
+            v.co.z += .03 * (v.co.x / Wd) ** 2
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        bm.to_mesh(me); bm.free()
+        o = bpy.data.objects.new('deck', me); bpy.context.collection.objects.link(o)
+        for p in o.data.polygons:
+            p.use_smooth = True
+        md = o.modifiers.new('bev', 'BEVEL'); md.width = .012; md.segments = 3; md.limit_method = 'ANGLE'; md.harden_normals = True
+        with bpy.context.temp_override(object=o, active_object=o):
+            bpy.ops.object.modifier_apply(modifier=md.name)
+        o.data.materials.append(mat(col))
+        PARTS.append(o)
+    deck(0, T, '#d9b98a')                         # maple ply
+    deck(T, T + .006, '#1d1d1d')                  # grip tape on top
+    deck(-.006, 0, '#c8141e')                     # printed graphic underneath
+    for (y0, y1, col) in ((-.55, -.25, '#f4f0e2'), (-.1, .1, '#f6d35a'), (.25, .55, '#f4f0e2')):
+        box(-.3, .3, y0, y1, -.012, -.006, col, 0)  # stripes (u, v, z helpers: v here is -y)
+        o = PARTS[-1]; o.location.y = -o.location.y
+    for y in (-.82, .82):                         # trucks: baseplate, hanger, axle, wheels
+        box(-.14, .14, -y - .12, -y + .12, -.04, 0, '#b8bcc2', .01)
+        o = PARTS[-1]
+        bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=.07, depth=.56, location=(0, y, -.1), rotation=(0, math.pi / 2, 0))
+        _fin(bpy.context.object, '#9aa0a8', 0, .01)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=.018, depth=.78, location=(0, y, -.11), rotation=(0, math.pi / 2, 0))
+        _fin(bpy.context.object, '#6a6e74', 0, 0)
+        bpy.ops.mesh.primitive_cone_add(vertices=16, radius1=.06, radius2=.03, depth=.06, location=(0, y, -.05))
+        _fin(bpy.context.object, '#e2c44c', 0, 0)   # bushing
+        for x in (-.33, .33):
+            bpy.ops.mesh.primitive_cylinder_add(vertices=40, radius=.1, depth=.11, location=(x, y, -.11), rotation=(0, math.pi / 2, 0))
+            w = _fin(bpy.context.object, '#f4f0e2', 0, .03)
+            for pp in w.data.polygons:
+                pp.use_smooth = True
+            bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=.04, depth=.115, location=(x, y, -.11), rotation=(0, math.pi / 2, 0))
+            _fin(bpy.context.object, '#9aa0a8', 0, 0)
+    # join, stand it up leaning 12 degrees toward the wall, wheels to the room
+    new = PARTS[start:]
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in new:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = new[0]
+    bpy.ops.object.join()
+    o = bpy.context.object
+    del PARTS[start:]
+    o.data.transform(Matrix.Rotation(math.radians(-(90 + 12)), 4, 'X'))
+    o.data.update()
+    xs = [v.co.x for v in o.data.vertices]; ys = [v.co.y for v in o.data.vertices]; zs = [v.co.z for v in o.data.vertices]
+    o.data.transform(Matrix.Translation(Vector((.45 - (min(xs) + max(xs)) / 2, -.04 - max(ys), -min(zs)))))
+    o.data.update()
+    PARTS.append(o)
+_skate()
 finish('skate')
 
 # kerucut [.9, .9, 1.7]: traffic cone
