@@ -28,6 +28,20 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 header{position:relative;padding:18px 0 6px}
 .logo{font-family:Anton,Impact,sans-serif;font-size:clamp(46px,14vw,88px);line-height:.88;letter-spacing:1px;text-transform:uppercase;margin:0;color:var(--paper);text-shadow:4px 4px 0 var(--red)}
 .tagline{font-family:'Special Elite',monospace;color:var(--mut);margin:10px 0 0}
+.rkDeck{display:flex;align-items:center;gap:10px;padding:12px;margin:4px 0 12px;background:linear-gradient(#3a3a40,#1d1d22);border:3px solid var(--ink);border-radius:10px;box-shadow:4px 4px 0 var(--ink)}
+.rkReel{width:46px;height:46px;flex:none;border-radius:50%;background:radial-gradient(circle,#ddd 0 18%,#222 19% 30%,#6b4a2b 31% 62%,#2a1a10 63%);border:3px solid #ccc;position:relative}
+.rkReel::after{content:'';position:absolute;inset:6px;border-radius:50%;background:conic-gradient(transparent 0 20deg,#ccc 20deg 30deg,transparent 30deg 140deg,#ccc 140deg 150deg,transparent 150deg 260deg,#ccc 260deg 270deg,transparent 270deg);mask:radial-gradient(circle,#000 40%,transparent 41%)}
+.rkDeck.on .rkReel{animation:rkSpin 1.6s linear infinite}
+@keyframes rkSpin{to{transform:rotate(360deg)}}
+.rkWin{flex:1;min-width:0;background:#f4efe2;border:2px solid var(--ink);padding:6px 8px;display:flex;flex-direction:column;gap:3px}
+.rkWin b{font-family:'Special Elite',monospace;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rkWin small{font-family:'Space Mono',monospace;font-size:11px;color:#555}
+.rkWin input{width:100%;accent-color:#c8102e;margin:0}
+.rkRow{display:flex;align-items:center;gap:10px;padding:8px 6px;border-bottom:2px dashed rgba(0,0,0,.18)}
+.rkRow.on{background:#fff1c2}
+.rkRow .no{font-family:Anton,Impact,sans-serif;font-size:20px;width:26px;text-align:center;color:#c8102e}
+.rkRow .ti{flex:1;min-width:0}.rkRow .ti b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rkRow .ti small{color:#666;font-size:11px}
+.rkUp{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.rkUp input[type=text]{flex:1;min-width:150px}
 .tape{display:inline-block;background:var(--tape);color:var(--ink);font-family:'Special Elite',monospace;padding:3px 10px;box-shadow:0 2px 0 rgba(0,0,0,.45)}
 header .tape{transform:rotate(-2deg);font-size:12px}
 nav{display:flex;gap:10px;margin:14px 0 16px;position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0}
@@ -601,6 +615,16 @@ body.ktNoScroll{overflow:hidden}
       <div class="bandStage" id="bandStage"></div>
       <div class="bandLegend" id="bandLegend"></div>
       <button class="big" id="bandPlay" data-play="band">▶ Putar</button>
+    </div>
+    <div class="panel" id="rkPanel">
+      <span class="tape corner">side A · rekaman asli</span>
+      <h2>Rekaman</h2>
+      <p class="sub">Lagu yang beneran direkam. Tap buat dengar, upload rekaman baru dari HP (maks 20 MB).</p>
+      <div class="rkDeck" id="rkDeck"><div class="rkReel"></div><div class="rkWin"><b id="rkNow">Pilih lagu</b><small id="rkTime">--:--</small><input type="range" id="rkSeek" min="0" max="1000" value="0" aria-label="Posisi lagu"></div><div class="rkReel"></div></div>
+      <div id="rkList"></div>
+      <div class="rkUp"><input type="text" id="rkTitle" maxlength="80" placeholder="Judul (kosongin = dari file)"><label class="btnlike">＋ Upload<input type="file" id="rkFile" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac" multiple hidden></label></div>
+      <div class="hint" id="rkMsg"></div>
+      <audio id="rkAudio" preload="none" playsinline></audio>
     </div>
     <div class="panel" id="relayPanel">
       <span class="tape corner">2 bar · loop</span>
@@ -3226,6 +3250,7 @@ const COLLS={
   quizres:{get:()=>S.qres||{}, set:m=>{ S.qres=m; }},
   tamiya:{get:()=>S.tamiya||{}, set:m=>{ S.tamiya=m; }},
   room:{get:()=>S.rooms||{}, set:m=>{ S.rooms=m; }},
+  track:{get:()=>S.tracks||{}, set:m=>{ S.tracks=m; }},
   placepic:{get:()=>S.ppics||{}, set:m=>{ S.ppics=m; }},
   chat:{get:()=>S.chat||{}, set:m=>{ S.chat=m; }}
 };
@@ -3277,6 +3302,7 @@ async function refreshAfterRemote(){
   const t=curTab(), busyInput=document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
   if((cs.has('jbstory')||cs.has('jbmeta'))&&JB.key){ await jbDecryptAll(); if(t==='james'&&!busyInput) renderJames(); }
   if(t==='james'&&!JB.key&&cs.has('jbmeta')) renderJames();
+  if(t==='relay'&&cs.has('track')) renderRekaman();
   if(t==='relay'&&paint===null){ if(cs.has('relay')||cs.has('lineup')||cs.has('song')) renderRelay(); if(cs.has('avatar')) renderBand(); }
   if(t==='moments'&&(cs.has('moment')||cs.has('pin'))&&!busyInput) renderMoments();
   if(t==='nostalgia'&&(cs.has('pin')||cs.has('map')||cs.has('moment')||cs.has('placepic'))&&$('#pinOverlay').hidden&&!WALK.on) renderNostalgia();
@@ -4068,6 +4094,7 @@ $('#tmRace').onclick=()=>{ ac(); tmStart('race'); };
 
 /* =================== KAMAR (each of us designs our room, circa 2002) =================== */
 if(!S.rooms) S.rooms={};
+if(!S.tracks) S.tracks={};
 // a 192x144 pixel room seen from the front: wall rows 0-8, floor rows 9-17 (8 px cells)
 const KM={W:24,WALLR:9,ROWS:18,sel:null,pick:null,who:null};
 const KM_ITEMS={
@@ -4723,6 +4750,65 @@ function kmArt(t){
   return KM_ARTC[t]=cv;
 }
 
+// ===== Rekaman: real recordings in Studio, stored privately in the media bucket =====
+const RK={cur:null,url:{},busy:false};
+const rkFmt=t=>!isFinite(t)||t<0?'--:--':`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
+function rkList(){ return Object.entries(S.tracks||{}).map(([id,t])=>Object.assign({id},t)).sort((a,b)=>String(a.at).localeCompare(String(b.at))); }
+function renderRekaman(){
+  const box=$('#rkList'); if(!box) return; const ts=rkList(), me=ME&&ME.name;
+  box.innerHTML=ts.length?ts.map((t,i)=>`<div class="rkRow ${RK.cur===t.id?'on':''}"><span class="no">${i+1}</span><div class="ti"><b>${esc(t.title)}</b><small>${esc(t.by||'?')} · ${rkFmt(t.dur)} · ${momDate(t.at)}</small></div>
+      <button class="small ${RK.cur===t.id&&!$('#rkAudio').paused?'dark':''}" data-rkp="${t.id}">${RK.cur===t.id&&!$('#rkAudio').paused?'❚❚':'▶'}</button>${t.by===me?`<button class="small" data-rkdel="${t.id}" aria-label="Hapus">✕</button>`:''}</div>`).join('')
+    :'<p class="hint">Belum ada rekaman. Upload yang pertama.</p>';
+  const cur=S.tracks[RK.cur]; $('#rkNow').textContent=cur?cur.title:'Pilih lagu';
+}
+async function rkUrl(t){ const c=RK.url[t.id]; if(c&&c.exp>Date.now()) return c.u;
+  const {data}=await sb.storage.from('media').createSignedUrl(t.path,3600).catch(()=>({data:null})); const u=data&&data.signedUrl; if(u) RK.url[t.id]={u,exp:Date.now()+50*60e3}; return u; }
+async function rkPlay(id){
+  const a=$('#rkAudio'), t=S.tracks[id]; if(!t) return;
+  if(RK.cur===id&&a.src){ if(a.paused) a.play().catch(()=>{}); else a.pause(); return; }
+  RK.cur=id; renderRekaman(); $('#rkMsg').textContent='Memutar kaset…';
+  const u=CLOUD?await rkUrl(t):null; if(!u){ $('#rkMsg').textContent='Rekaman nggak bisa dibuka (perlu online).'; return; }
+  a.src=u; a.play().then(()=>{ $('#rkMsg').textContent=''; }).catch(()=>{ $('#rkMsg').textContent='Tap ▶ sekali lagi buat mulai.'; });
+}
+(()=>{ const a=$('#rkAudio'); if(!a) return; const deck=$('#rkDeck'), seek=$('#rkSeek'); let drag=false;
+  const upd=()=>{ $('#rkTime').textContent=`${rkFmt(a.currentTime)} / ${rkFmt(a.duration||(S.tracks[RK.cur]||{}).dur)}`; if(!drag&&a.duration) seek.value=Math.round(a.currentTime/a.duration*1000); };
+  a.addEventListener('timeupdate',upd); a.addEventListener('loadedmetadata',upd);
+  ['play','pause'].forEach(ev=>a.addEventListener(ev,()=>{ deck.classList.toggle('on',!a.paused); renderRekaman(); }));
+  a.addEventListener('ended',()=>{ const ts=rkList(), i=ts.findIndex(t=>t.id===RK.cur); if(ts[i+1]) rkPlay(ts[i+1].id); });   // keep the tape rolling
+  seek.addEventListener('input',()=>{ drag=true; if(a.duration) $('#rkTime').textContent=`${rkFmt(seek.value/1000*a.duration)} / ${rkFmt(a.duration)}`; });
+  seek.addEventListener('change',()=>{ drag=false; if(a.duration) a.currentTime=seek.value/1000*a.duration; });
+})();
+$('#rkList').addEventListener('click',async e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.rkp) return rkPlay(b.dataset.rkp);
+  if(b.dataset.rkdel){ const id=b.dataset.rkdel, t=S.tracks[id]; if(!t) return;
+    if(b.dataset.confirm!=='1'){ b.dataset.confirm='1'; b.textContent='Hapus?'; return; }
+    if(RK.cur===id){ $('#rkAudio').pause(); $('#rkAudio').removeAttribute('src'); RK.cur=null; }
+    if(CLOUD) sb.storage.from('media').remove([t.path]).catch(()=>{}); delete S.tracks[id]; save(); renderRekaman(); }
+});
+// the song title from the file's ID3v2 tag (TIT2), if it has one
+async function rkId3Title(f){ try{ const b=new Uint8Array(await f.slice(0,131072).arrayBuffer()); if(b[0]!==73||b[1]!==68||b[2]!==51) return '';
+  const ver=b[3], size=(b[6]<<21)|(b[7]<<14)|(b[8]<<7)|b[9]; let i=10; const end=Math.min(b.length,10+size);
+  while(i+10<end){ const id=String.fromCharCode(b[i],b[i+1],b[i+2],b[i+3]); const n=ver===4?((b[i+4]<<21)|(b[i+5]<<14)|(b[i+6]<<7)|b[i+7]):((b[i+4]<<24)|(b[i+5]<<16)|(b[i+6]<<8)|b[i+7]); if(!/^[A-Z0-9]{4}$/.test(id)||n<=0) break;
+    if(id==='TIT2'){ const enc=b[i+10], d=b.subarray(i+11,i+10+n); const dec=enc===1||enc===2?new TextDecoder(enc===1?'utf-16':'utf-16be'):new TextDecoder(enc===3?'utf-8':'latin1'); return dec.decode(d).replace(/\u0000/g,'').trim(); }
+    i+=10+n; } }catch(e){} return ''; }
+const rkDur=f=>new Promise(res=>{ const a=new Audio(), u=URL.createObjectURL(f); a.preload='metadata'; a.onloadedmetadata=()=>{ res(a.duration); URL.revokeObjectURL(u); }; a.onerror=()=>{ res(0); URL.revokeObjectURL(u); }; a.src=u; setTimeout(()=>res(0),8000); });
+$('#rkFile').onchange=async e=>{
+  const fs=[...e.target.files].slice(0,10); e.target.value=''; if(!fs.length) return; const msg=$('#rkMsg');
+  if(!CLOUD){ msg.textContent='Upload rekaman butuh online (masuk dulu).'; return; }
+  try{
+    for(let i=0;i<fs.length;i++){ const f=fs[i];
+      if(f.size>20*1024*1024) throw new Error(`"${f.name}" ${(f.size/1048576).toFixed(1)} MB. Maksimal 20 MB.`);
+      const typed=$('#rkTitle').value.trim(), title=(fs.length===1&&typed)||await rkId3Title(f)||f.name.replace(/\.[^.]+$/,'');
+      const mime=f.type||(/\.m4a$/i.test(f.name)?'audio/mp4':/\.wav$/i.test(f.name)?'audio/wav':/\.ogg$/i.test(f.name)?'audio/ogg':'audio/mpeg');
+      const ext=(f.name.match(/\.([a-z0-9]+)$/i)||[,'mp3'])[1].toLowerCase(), id='rk'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), path=`track/${id}.${ext}`;
+      msg.textContent=`Upload ${i+1}/${fs.length}: ${title} (${(f.size/1048576).toFixed(1)} MB)…`;
+      const {error}=await sb.storage.from('media').upload(path,f,{contentType:mime,upsert:true}); if(error) throw error;
+      S.tracks[id]={title:title.slice(0,80),path,mime,dur:Math.round(await rkDur(f)),by:ME&&ME.name||'',at:new Date().toISOString()}; save(); renderRekaman();
+    }
+    msg.textContent='Masuk kaset. 🎶'; $('#rkTitle').value='';
+  }catch(err){ msg.textContent=err.message||'Upload gagal.'; }
+};
 // ===== Suzuya: the store. Money comes only from the weekly quiz =====
 const SUZ_START='2026-W48', SUZ_BONUS={akak:500,juara:300,mandan:100};
 const SUZ_PRICE={jendela:400,poster:150,poster2:150,poster3:150,poster4:150,poster5:150,jam:200,kalender:100,rakdinding:300,fotoband:250,bendera:200,rakvcd:350,stiker:100,punk:120,neon:900,ring:600,kerai:500,
@@ -5263,7 +5349,7 @@ function switchTab(t){
   else if(t==='suzuya') renderSuzuya();
   else if(t==='kuis') renderKuis();
   else if(t==='cito'){ CITO.drawn=false; renderCito(); }
-  else { renderRelay(); renderBand(); }
+  else { renderRelay(); renderBand(); renderRekaman(); }
   try{ history.replaceState(null,'','#'+TABS[t][2]); }catch(e){}
   window.scrollTo({top:0});
 }
