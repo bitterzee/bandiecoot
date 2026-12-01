@@ -28,34 +28,38 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 header{position:relative;padding:18px 0 6px}
 .logo{font-family:Anton,Impact,sans-serif;font-size:clamp(46px,14vw,88px);line-height:.88;letter-spacing:1px;text-transform:uppercase;margin:0;color:var(--paper);text-shadow:4px 4px 0 var(--red)}
 .tagline{font-family:'Special Elite',monospace;color:var(--mut);margin:10px 0 0}
-.hu{margin:4px 0 14px;padding:8px 8px 10px;border-radius:9px;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);
-  background:linear-gradient(#5c5e66 0,#2b2c31 9%,#1a1b1f 55%,#2a2b30 86%,#b9bcc4 87%,#8d9098 100%);position:relative}
-.hu::before{content:'';position:absolute;left:10px;right:10px;top:-7px;height:7px;background:repeating-linear-gradient(90deg,#333 0 6px,#1b1b1b 6px 9px);border:2px solid var(--ink);border-bottom:0;border-radius:3px 3px 0 0}
-.huTop{display:flex;justify-content:space-between;align-items:center;padding:0 6px 6px;font-family:'Space Mono',monospace;font-size:8px;color:#c9ccd4;letter-spacing:1px}
-.huTop b{font-family:Anton,Impact,sans-serif;font-size:12px;letter-spacing:3px;font-style:italic;color:#e8eaf0;text-shadow:0 1px 0 #000}
-.huMid{display:flex;align-items:center;gap:5px}
-.huKnob{flex:none;width:44px;height:44px;border-radius:50%;padding:0;border:3px solid #9da1aa;box-shadow:0 0 0 2px #111,inset 0 3px 6px rgba(255,255,255,.18),0 3px 0 #000;
+.hu{margin:10px 0 14px;padding:4px 6px 3px;border-radius:7px;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);
+  background:linear-gradient(#5c5e66 0,#2b2c31 8%,#1a1b1f 55%,#2a2b30 80%,#b9bcc4 81%,#8d9098 100%);position:relative}
+.hu::before{content:'';position:absolute;left:14px;right:14px;top:-6px;height:6px;background:repeating-linear-gradient(90deg,#333 0 6px,#1b1b1b 6px 9px);border:2px solid var(--ink);border-bottom:0;border-radius:3px 3px 0 0}
+.huTop{display:flex;justify-content:space-between;align-items:center;padding:0 4px 2px;font-family:'Space Mono',monospace;font-size:6px;color:#c9ccd4;letter-spacing:1px}
+.huTop b{font-family:Anton,Impact,sans-serif;font-size:9px;letter-spacing:2px;font-style:italic;color:#e8eaf0;text-shadow:0 1px 0 #000}
+.huMid{display:flex;align-items:center;gap:4px}
+.huKnob{flex:none;width:40px;height:40px;border-radius:50%;padding:0;border:3px solid #9da1aa;box-shadow:0 0 0 2px #111,inset 0 3px 6px rgba(255,255,255,.18),0 3px 0 #000;
   background:radial-gradient(circle at 40% 35%,#5a5c63 0,#2b2c31 38%,#141518 70%),repeating-conic-gradient(#222 0 6deg,#333 6deg 12deg);position:relative;cursor:pointer}
-.huKnob i{position:absolute;inset:7px;border-radius:50%;background:repeating-conic-gradient(rgba(255,255,255,.08) 0 5deg,transparent 5deg 10deg),radial-gradient(circle at 40% 35%,#45474e,#17181b)}
+.huKnob i{position:absolute;inset:6px;border-radius:50%;background:repeating-conic-gradient(rgba(255,255,255,.08) 0 5deg,transparent 5deg 10deg),radial-gradient(circle at 40% 35%,#45474e,#17181b)}
 .huKnob:active i{transform:rotate(25deg)}
 .huLcdWrap{flex:1;min-width:0;position:relative;border:2px solid #000;border-radius:4px;overflow:hidden;box-shadow:inset 0 0 0 2px #2a3e5e,0 0 12px rgba(80,170,255,.35);background:#071a33}
 .huLcdWrap canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
 .huLcdWrap::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px),linear-gradient(160deg,rgba(255,255,255,.14),transparent 40%)}
-.huTxt{position:absolute;left:0;right:0;top:4px;display:flex;flex-direction:column;gap:3px;padding:0 6px;font-family:'Press Start 2P',monospace;color:#bff4ff;text-shadow:0 0 4px #39c6ff;font-size:7px;line-height:1.4}
+.huTxt{position:absolute;left:0;right:0;top:3px;display:flex;align-items:baseline;gap:6px;padding:0 6px;font-family:'Press Start 2P',monospace;color:#bff4ff;text-shadow:0 0 4px #39c6ff;font-size:6px;line-height:1.3}
 .huMarq{flex:1;min-width:0;overflow:hidden;white-space:nowrap}
 .huMarq b{display:inline-block;font-weight:400}
 .hu.on .huMarq b.long{animation:huMarq 9s linear infinite;padding-left:100%}
 @keyframes huMarq{to{transform:translateX(-100%)}}
-.huTxt small{font-size:6px;opacity:.85}
-.huPad{flex:none;display:grid;grid-template-columns:repeat(3,14px);grid-template-rows:repeat(3,14px);gap:1px;padding:3px;background:#0e2212;border:2px solid #000;border-radius:5px}
-.huPad button{padding:0;border:0;border-radius:2px;background:#2fbf4a;color:#062a0c;font-size:7px;line-height:14px;box-shadow:inset 0 1px 0 #8ef59f,0 0 5px rgba(47,191,74,.6);cursor:pointer}
+.huTxt small{font-size:5px;opacity:.85;flex:none}
+.huPad{flex:none;display:grid;grid-template-columns:repeat(3,11px);grid-template-rows:repeat(3,11px);gap:1px;padding:2px;background:#0e2212;border:2px solid #000;border-radius:5px}
+.huPad button{padding:0;border:0;border-radius:2px;background:#2fbf4a;color:#062a0c;font-size:6px;line-height:11px;box-shadow:inset 0 1px 0 #8ef59f,0 0 5px rgba(47,191,74,.6);cursor:pointer}
 .huPad button:nth-child(1){grid-column:2;grid-row:1}.huPad button:nth-child(2){grid-column:1;grid-row:2;transform:none}.huPad button:nth-child(3){grid-column:2;grid-row:2;background:#d8ffe0;font-size:6px}.huPad button:nth-child(4){grid-column:3;grid-row:2}.huPad button:nth-child(5){grid-column:2;grid-row:3}
-.huBot{display:flex;align-items:center;gap:5px;margin-top:8px;padding:0 4px}
-.huSrc{font-family:'Space Mono',monospace;font-size:8px;color:#222;background:linear-gradient(#e6e8ec,#a9acb4);border:1px solid #555;border-radius:3px;padding:1px 5px}
+.huBot{display:flex;align-items:center;gap:4px;margin-top:3px;padding:0 2px}
+.huSrc{font-family:'Space Mono',monospace;font-size:6px;color:#222;background:linear-gradient(#e6e8ec,#a9acb4);border:1px solid #555;border-radius:2px;padding:0 4px;line-height:9px}
 .huPre{flex:1;display:flex;gap:4px;justify-content:center}
-.huPre button{flex:1;max-width:38px;height:16px;padding:0;border:1px solid #444;border-radius:3px;background:linear-gradient(#f2f3f6,#9fa3ab);font-family:'Space Mono',monospace;font-size:8px;color:#222;cursor:pointer}
+.huPre button{flex:1;max-width:30px;height:9px;padding:0;border:1px solid #444;border-radius:2px;background:linear-gradient(#f2f3f6,#9fa3ab);font-family:'Space Mono',monospace;font-size:6px;line-height:7px;color:#222;cursor:pointer}
 .huPre button.on{background:linear-gradient(#bff4ff,#39c6ff);color:#04203a}
-#rkSeek{display:block;width:calc(100% - 8px);margin:8px 4px 0;accent-color:#39c6ff}
+#rkSeek{display:block;width:calc(100% - 8px);height:8px;margin:2px 4px 1px;-webkit-appearance:none;appearance:none;background:transparent}
+#rkSeek::-webkit-slider-runnable-track{height:3px;background:#5a5d65;border-radius:2px}
+#rkSeek::-webkit-slider-thumb{-webkit-appearance:none;width:9px;height:9px;margin-top:-3px;border-radius:50%;background:#39c6ff;border:1px solid #04203a}
+#rkSeek::-moz-range-track{height:3px;background:#5a5d65;border-radius:2px}
+#rkSeek::-moz-range-thumb{width:9px;height:9px;border-radius:50%;background:#39c6ff;border:1px solid #04203a}
 .rkRow{display:flex;align-items:center;gap:10px;padding:8px 6px;border-bottom:2px dashed rgba(0,0,0,.18)}
 .rkRow.on{background:#fff1c2}
 .rkRow .no{font-family:Anton,Impact,sans-serif;font-size:20px;width:26px;text-align:center;color:#c8102e}
@@ -643,7 +647,7 @@ body.ktNoScroll{overflow:hidden}
         <div class="huTop"><span>MOSFET 50W×4</span><b>BANDIECOOT</b><span>DHC-2004</span></div>
         <div class="huMid">
           <button class="huKnob" data-hu="prev" aria-label="Lagu sebelumnya"><i></i></button>
-          <div class="huLcdWrap"><canvas id="huLcd" width="240" height="132"></canvas>
+          <div class="huLcdWrap"><canvas id="huLcd" width="300" height="92"></canvas>
             <div class="huTxt"><div class="huMarq"><b id="rkNow">PILIH LAGU</b></div><small id="rkTime">--:--</small></div></div>
           <div class="huPad"><button data-hu="up" aria-label="Maju 10 detik">▲</button><button data-hu="prev" aria-label="Sebelumnya">◀</button><button data-hu="play" class="mid" aria-label="Putar atau jeda">▶</button><button data-hu="next" aria-label="Berikutnya">▶</button><button data-hu="down" aria-label="Mundur 10 detik">▼</button></div>
           <button class="huKnob" data-hu="next" aria-label="Lagu berikutnya"><i></i></button>
@@ -4811,7 +4815,7 @@ function huLcdDraw(t){
   const sp=(playing?1:.25), tt=(t-HU.t0)/1000;
   const sky=c.createLinearGradient(0,0,0,H*.62); sky.addColorStop(0,'#04122a'); sky.addColorStop(1,'#0e3f7a'); c.fillStyle=sky; c.fillRect(0,0,W,H);
   c.fillStyle='#8fe6ff'; for(let i=0;i<26;i++){ const x=(i*97%W), y=14+(i*53%30); if((i+Math.floor(tt*2))%5) c.fillRect(x,y,1,1); }
-  c.fillStyle='#bff4ff'; c.beginPath(); c.arc(W*.86,40,7,0,7); c.fill(); c.fillStyle='#0e2a55'; c.beginPath(); c.arc(W*.86+4,38,6,0,7); c.fill();
+  c.fillStyle='#bff4ff'; c.beginPath(); c.arc(W*.88,H*.3,6,0,7); c.fill(); c.fillStyle='#0e2a55'; c.beginPath(); c.arc(W*.88+3,H*.3-2,5,0,7); c.fill();
   const off1=(tt*12*sp)%W; c.fillStyle='#123a6e'; // far skyline
   for(let k=0;k<2;k++) for(let i=0;i<16;i++){ const x=i*22-off1+k*W*1.1, h=10+(i*37%22); c.fillRect(x,H*.6-h,18,h); }
   c.fillStyle='#4fd2ff'; for(let k=0;k<2;k++) for(let i=0;i<16;i++){ const x=i*22-off1+k*W*1.1, h=10+(i*37%22); for(let y=H*.6-h+3;y<H*.6-2;y+=4) if((i+y)%3) c.fillRect(x+4,y,2,1),c.fillRect(x+10,y,2,1); }
@@ -4820,7 +4824,7 @@ function huLcdDraw(t){
   const roadY=H*.66; c.fillStyle='#0a1830'; c.fillRect(0,roadY,W,H-roadY);
   const off3=(tt*240*sp)%24; for(let x=-off3;x<W;x+=24){ c.fillStyle='#ff4a5a'; c.fillRect(x,roadY,12,4); c.fillStyle='#e8fbff'; c.fillRect(x+12,roadY,12,4); } // kerb
   c.fillStyle='#7fdcff'; const off4=(tt*300*sp)%30; for(let x=-off4;x<W;x+=30) c.fillRect(x,roadY+20,16,2);
-  if(playing){ const cyc=3.4, p=((tt%cyc)/cyc), x=-130+p/.7*(W+260); if(p<.7) huCar(c,x,roadY+17,tt); }
+  if(playing){ const cyc=3.4, p=((tt%cyc)/cyc), x=-130+p/.7*(W+260); if(p<.7){ c.save(); c.translate(0,roadY+15); c.scale(.72,.72); huCar(c,x/.72,0,tt); c.restore(); } }
   else { c.fillStyle='rgba(191,244,255,.9)'; c.font='8px "Press Start 2P",monospace'; c.textAlign='center'; if(Math.floor(tt*1.4)%2) c.fillText(rkList().length?'▶ PLAY':'NO TAPE',W/2,H*.86); }
 }
 function huCar(c,x,y,tt){
