@@ -4827,27 +4827,30 @@ function huLcdDraw(t){
   if(playing){ const cyc=9, p=((tt%cyc)/cyc), x=-130+p/.8*(W+260); if(p<.8){ c.save(); c.translate(0,roadY+12); c.scale(.72,.72); huCar(c,x/.72,0,tt); c.restore(); } }
   else { c.fillStyle='rgba(191,244,255,.9)'; c.font='8px "Press Start 2P",monospace'; c.textAlign='center'; if(Math.floor(tt*1.4)%2) c.fillText(rkList().length?'▶ PLAY':'NO TAPE',W/2,H*.86); }
 }
-function huCar(c,x,y,tt){ // red early-90s 3-door Vitara: boxy hardtop, black flares, spare wheel on the tailgate, facing right
+function huCar(c,x,y,tt){ // red 90s 4-door (5-door) Vitara: long boxy hardtop, black flares, spare wheel on the tailgate, facing right
   c.save(); c.translate(x,y);
   c.fillStyle='rgba(143,230,255,.35)'; for(let i=0;i<3;i++) c.fillRect(-60-i*16,-14+i*6,34,1.5);  // a little wind
   c.fillStyle=`rgba(200,220,240,${.25+.15*Math.sin(tt*9)})`; c.beginPath(); c.arc(-8-((tt*20)%10),-4,4+((tt*20)%10)/3,0,7); c.fill(); // exhaust puff
   c.fillStyle='#1b1b1b'; c.fillRect(-6,-26,9,22); c.fillStyle='#0b0b0b'; c.beginPath(); c.arc(-2,-15,10,0,7); c.fill(); c.strokeStyle='#8fe6ff'; c.lineWidth=1; c.beginPath(); c.arc(-2,-15,5,0,7); c.stroke(); // spare wheel
-  c.fillStyle='#d0141e'; c.beginPath(); // body: tall box with a sloped bonnet
-  c.moveTo(2,-4); c.lineTo(2,-36); c.lineTo(8,-46); c.lineTo(62,-46); c.lineTo(70,-32); c.lineTo(104,-29); c.lineTo(108,-24); c.lineTo(108,-4); c.fill();
-  c.fillStyle='#ff4a52'; c.fillRect(4,-31,102,2);                                   // shoulder highlight
-  c.fillStyle='#0a1830'; c.beginPath(); c.moveTo(10,-43); c.lineTo(31,-43); c.lineTo(31,-33); c.lineTo(7,-33); c.fill(); // rear side window
-  c.beginPath(); c.moveTo(35,-43); c.lineTo(60,-43); c.lineTo(67,-33); c.lineTo(35,-33); c.fill();                    // door window
-  c.fillStyle='#8fe6ff'; c.globalAlpha=.35; c.fillRect(12,-42,8,2); c.fillRect(38,-42,10,2); c.globalAlpha=1;
-  c.fillStyle='#1b1b1b'; c.fillRect(32,-44,3,12); c.fillRect(33,-31,1,24);           // B pillar and door line
-  c.fillRect(55,-27,7,2);                                                            // door handle
-  c.fillRect(0,-10,110,6);                                                           // black lower cladding
-  c.beginPath(); c.arc(24,-4,16,Math.PI,0); c.fill(); c.beginPath(); c.arc(88,-4,16,Math.PI,0); c.fill(); // fender flares
-  c.fillRect(104,-12,8,8); c.fillRect(-2,-12,6,8);                                   // bumpers
-  c.fillStyle='#ffe066'; c.fillRect(104,-26,5,5);                                    // headlight
-  c.fillStyle='#ff5a3c'; c.fillRect(2,-30,3,6);                                      // tail light
-  c.fillStyle='#e8fbff'; c.font='6px "Press Start 2P",monospace'; c.fillText('4x4',72,-16);
-  c.fillStyle='#1b1b1b'; c.fillRect(12,-49,48,3);                                    // roof rack
-  [[24,0],[88,0]].forEach(([wx,wy])=>{ c.fillStyle='#050a14'; c.beginPath(); c.arc(wx,wy,12,0,7); c.fill(); c.fillStyle='#c9d2da'; c.beginPath(); c.arc(wx,wy,6,0,7); c.fill();
+  c.fillStyle='#d0141e'; c.beginPath(); // long body with a sloped bonnet
+  c.moveTo(2,-4); c.lineTo(2,-36); c.lineTo(7,-46); c.lineTo(86,-46); c.lineTo(94,-32); c.lineTo(128,-29); c.lineTo(132,-24); c.lineTo(132,-4); c.fill();
+  c.fillStyle='#ff4a52'; c.fillRect(4,-31,126,2);                                   // shoulder highlight
+  c.fillStyle='#0a1830';
+  c.beginPath(); c.moveTo(9,-43); c.lineTo(22,-43); c.lineTo(22,-33); c.lineTo(6,-33); c.fill();   // rear quarter window
+  c.fillRect(26,-43,27,10);                                                                        // rear door window
+  c.beginPath(); c.moveTo(57,-43); c.lineTo(84,-43); c.lineTo(91,-33); c.lineTo(57,-33); c.fill(); // front door window
+  c.fillStyle='#8fe6ff'; c.globalAlpha=.35; c.fillRect(28,-42,9,2); c.fillRect(60,-42,10,2); c.globalAlpha=1;
+  c.fillStyle='#1b1b1b'; c.fillRect(23,-44,3,12); c.fillRect(53,-44,4,12);          // C and B pillars
+  c.fillRect(24,-31,1,22); c.fillRect(55,-31,1,22); c.fillRect(92,-29,1,20);        // door lines (rear door, front door)
+  c.fillRect(44,-27,6,2); c.fillRect(79,-27,6,2);                                   // door handles
+  c.fillRect(0,-10,134,6);                                                          // black lower cladding
+  c.beginPath(); c.arc(26,-4,16,Math.PI,0); c.fill(); c.beginPath(); c.arc(110,-4,16,Math.PI,0); c.fill(); // fender flares
+  c.fillRect(128,-12,8,8); c.fillRect(-2,-12,6,8);                                  // bumpers
+  c.fillStyle='#ffe066'; c.fillRect(128,-26,5,5);                                   // headlight
+  c.fillStyle='#ff5a3c'; c.fillRect(2,-30,3,6);                                     // tail light
+  c.fillStyle='#e8fbff'; c.font='6px "Press Start 2P",monospace'; c.fillText('4x4',96,-16);
+  c.fillStyle='#1b1b1b'; c.fillRect(10,-49,72,3);                                   // roof rails
+  [[26,0],[110,0]].forEach(([wx,wy])=>{ c.fillStyle='#050a14'; c.beginPath(); c.arc(wx,wy,12,0,7); c.fill(); c.fillStyle='#c9d2da'; c.beginPath(); c.arc(wx,wy,6,0,7); c.fill();
     c.strokeStyle='#5a6470'; c.lineWidth=1.5; c.save(); c.translate(wx,wy); c.rotate(tt*9); for(let k=0;k<5;k++){ c.rotate(Math.PI*2/5); c.beginPath(); c.moveTo(0,0); c.lineTo(5,0); c.stroke(); } c.restore(); });
   c.restore();
 }
