@@ -609,7 +609,7 @@ body.ktNoScroll{overflow:hidden}
         <button data-m="jam">Jam Bebas</button>
       </div>
       <h2 id="studioTitle">Jam Session</h2>
-      <p class="sub" id="studioSub">7 orang, 7 layer, 1 lagu. Isi bagianmu, kunci, oper ke yang berikutnya. Nggak ada yang tahu lagunya bakal jadi apa.</p>
+      <p class="sub" id="studioSub">7 orang, 7 layer, 1 lagu. Isi bagian kau, kunci, oper ke yang berikutnya. Nggak ada yang tahu lagunya bakal jadi apa.</p>
       <div class="turnbar relayOnly" id="turnBar"></div>
       <div class="instChips jamOnly" id="instChips"></div>
 
@@ -710,7 +710,7 @@ body.ktNoScroll{overflow:hidden}
   <section id="tabSuzuya" hidden>
     <div class="panel">
       <div class="suzSign"><span>SUZUYA</span><small>toserba · lantai 1 sampai 3</small></div>
-      <p class="sub">Isi kamarmu di sini. Uangnya dari Kuis Mingguan: tiap poin kuis jadi Rp 100. Nggak ikut kuis, nggak bisa belanja.</p>
+      <p class="sub">Isi kamar kau di sini. Uangnya dari Kuis Mingguan: tiap poin kuis jadi Rp 100. Nggak ikut kuis, nggak bisa belanja.</p>
       <div id="suzBox"></div>
     </div>
   </section>
@@ -794,7 +794,7 @@ body.ktNoScroll{overflow:hidden}
       <div class="hint">Tahan "Gas!" buat keliling camp.</div>
       <div class="bkMod" id="bkModBox">
         <div class="bkModH">Bengkel Claude</div>
-        <p class="bkModP">Semua bisa modif dikit-dikit. Tulis maumu, Claude yang ngoprek (maks 3 perubahan sekali minta).</p>
+        <p class="bkModP">Semua bisa modif dikit-dikit. Tulis mau kau, Claude yang ngoprek (maks 3 perubahan sekali minta).</p>
         <div class="bkCap" id="bkCap"></div>
         <div class="row" style="margin:8px 0 0">
           <input type="text" id="bkPrompt" class="gInput" maxlength="200" placeholder="mis. knalpot racing + jok bulu pink" style="flex:1;margin:0;height:46px">
@@ -902,7 +902,7 @@ body.ktNoScroll{overflow:hidden}
         <input type="range" id="calib" min="-150" max="150" step="5" value="0" style="flex:1">
         <b id="calibVal">0 ms</b>
       </div>
-      <div class="hint">Kalau tap-mu selalu kena "TELAT", geser ke kanan. Kalau "CEPAT", ke kiri.</div>
+      <div class="hint">Kalau tap kau selalu kena "TELAT", geser ke kanan. Kalau "CEPAT", ke kiri.</div>
       <div style="height:12px"></div>
       <button class="big" id="playGame">Analisa &amp; Main</button>
       <div class="msg" id="gameMsg"></div>
@@ -1701,7 +1701,7 @@ function applyMode(){
   $('#studioTitle').textContent=MODE==='jam'?'Jam Bebas':'Jam Session';
   $('#studioSub').textContent=MODE==='jam'
     ?'Pegang semua alat sendiri. Pilih alat, isi kotaknya, semua bunyi bareng. Cocok buat coba-coba sebelum jam session.'
-    :'7 orang, 7 layer, 1 lagu. Isi bagianmu, kunci, oper ke yang berikutnya. Nggak ada yang tahu lagunya bakal jadi apa.';
+    :'7 orang, 7 layer, 1 lagu. Isi bagian kau, kunci, oper ke yang berikutnya. Nggak ada yang tahu lagunya bakal jadi apa.';
   updatePlayBtns();
 }
 function renderJam(){
@@ -3666,7 +3666,7 @@ function renderKuis(){
     h+=`<div style="display:flex;align-items:center;gap:14px;margin:4px 0 6px"><div class="qzBig">${r}/10</div><div><b>${p} poin</b><br><span class="hint" style="margin:0">${['Remedial dulu ya.','Remedial dulu ya.','Remedial dulu ya.','Masih bisa dikatrol.','Lumayan, naik kelas.','Lumayan, naik kelas.','Lumayan, naik kelas.','Ranking 10 besar.','Juara kelas!','Juara umum!','Juara umum!'][r]}</span></div></div>
       ${(()=>{ const twins=qzBoard(wk).filter(x=>x.right===r&&x.name!==me).map(x=>x.name); return twins.length?`<div class="akakBig" style="background:linear-gradient(135deg,#9ff0e0,#3cb8a0);font-size:18px">🤝 MANDAN AWARD 🤝<div style="font-family:inherit;font-size:12px;font-weight:400">Skornya sama-sama ${r}/10 dengan ${twins.map(esc).join(', ')}.</div></div>`:''; })()}
       <p class="hint" style="margin:0 0 8px">💰 ${(()=>{ const e=suzEarn(me).find(x=>x.wk===wk); return e?`+${suzRp(e.c)} masuk saldo Suzuya${wk===weekKey()?' (bonus juara dihitung Senin)':''}.`:''; })()}</p>
-      ${r===10?'<div class="akakBig">🏅 AKAK AWARD 🏅<div style="font-family:inherit;font-size:12px;font-weight:400">Sempurna 10/10. Kau akak minggu ini.</div></div>':''}
+      ${r===10?'<div class="akakBig">🏅 AKAK AWARD 🏅<div style="font-family:inherit;font-size:12px;font-weight:400">Sempurna 10/10. Kau akaklah minggu ini.</div></div>':''}
       <div class="row" style="gap:8px;flex-wrap:wrap"><button class="small" id="qzMyRev">Lihat pembahasan</button>${qzWaBtn(qzBoardText(wk),'Pamer skor ke WA')}</div>`;
   }
   const board=qzBoard(wk), played=new Set(board.map(b=>b.name)), isMandan=qzMandan(board);
@@ -4768,7 +4768,7 @@ $('#tabSuzuya').addEventListener('click',e=>{
   const p=SUZ_PRICE[k]; SUZ.confirm=null;
   if(suzSaldo(me)<p){ SUZ.msg='Uangnya nggak cukup.'; return renderSuzuya(); }
   const room=kmMine(); room.buys.push({t:k,p,at:new Date().toISOString()}); kmSave(room);
-  SUZ.msg=`🛍️ ${esc(KM_ITEMS[k].name)} sudah dibungkus. Taruh di kamarmu lewat tab Kamar. <button class="small" data-suzgo="kamar">Ke kamar</button>`;
+  SUZ.msg=`🛍️ ${esc(KM_ITEMS[k].name)} sudah dibungkus. Taruh di kamar kau lewat tab Kamar. <button class="small" data-suzgo="kamar">Ke kamar</button>`;
   renderSuzuya();
 });
 // product photos: each Blender model rendered once in the browser, flat art for wall items without a model
@@ -4813,7 +4813,7 @@ function renderKamar(){
     const mineW=Object.entries(KM_ITEMS).filter(([k,d])=>d.zone==='wall'&&own[k]), mineF=Object.entries(KM_ITEMS).filter(([k,d])=>d.zone==='floor'&&own[k]);
     $('#kmPalette').innerHTML=`<div class="suzWal" style="margin:10px 0 8px"><div style="flex:1"><div class="hint" style="margin:0">Saldo Suzuya</div><b style="font-size:20px">${suzRp(suzSaldo(me))}</b></div><button class="small" data-gosuz="1">Belanja di Suzuya</button></div>`
       +(mineW.length||mineF.length?`${mineW.length?`<div class="kmGrp">Dinding</div>${mineW.map(btn).join('')}`:''}${mineF.length?`<div class="kmGrp">Lantai</div>${mineF.map(btn).join('')}`:''}`
-      :`<p class="hint">Kamarmu masih kosong melompong. Menang kuis, kumpulin uang, terus belanja di Suzuya.</p>`);
+      :`<p class="hint">Kamar kau masih kosong melompong. Menang kuis, kumpulin uang, terus belanja di Suzuya.</p>`);
     $('#kmLook').innerHTML=`<div class="tmRow"><div class="tmLbl">Cat</div><div class="tmChips">${KM_WALLS.map(col=>`<button class="tmSw ${room.wall===col?'sel':''}" style="background:${col}" data-kwall="${col}" aria-label="Cat ${col}"></button>`).join('')}</div></div>
       <div class="tmRow"><div class="tmLbl">Lantai</div><div class="tmChips">${Object.entries(KM_FLOORS).map(([k,v])=>`<button class="small ${room.floor===k?'sel':''}" data-kfloor="${k}">${v}</button>`).join('')}</div></div>
       <div class="tmRow"><div class="tmLbl">Suasana</div><div class="tmChips">${[['malam','Malam'],['siang','Siang']].map(([k,v])=>`<button class="small ${(room.mood||'malam')===k?'sel':''}" data-kmood="${k}">${v}</button>`).join('')}</div></div>
