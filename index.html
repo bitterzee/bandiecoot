@@ -781,7 +781,7 @@ body.ktNoScroll{overflow:hidden}
       <div class="ktFrame" id="ktFrame">
         <canvas id="ktCv"></canvas>
         <div class="ktLabels" id="ktLabels"></div>
-        <div class="ktTools"><button class="small" id="ktFull" aria-label="Layar penuh">⤢</button><button class="small" id="ktHome" aria-label="Lihat seluruh kota">⌂</button><button class="small" id="ktNight" aria-label="Malam">☾</button></div>
+        <div class="ktTools"><button class="small" id="ktFull" aria-label="Layar penuh">⤢</button><button class="small" id="ktHome" aria-label="Lihat seluruh kota">⌂</button><button class="small" id="ktNight" aria-label="Senja">🌇</button></div>
         <div class="tmChips ktGo" id="ktGo"></div>
         <div class="ktWalkHud" id="ktWalkHud" hidden>
           <div class="ktJoy" id="ktJoy"><i id="ktJoyK"></i></div>
@@ -791,7 +791,7 @@ body.ktNoScroll{overflow:hidden}
         <div class="ktLoad" id="ktLoad"><b id="ktLoadT">Memuat kota…</b><div class="ktBar" id="ktBar"><i id="ktBarI"></i></div><span id="ktPct"></span></div>
       </div>
       <div class="ktLayers" id="ktLayers"></div>
-      <p class="hint" style="margin:10px 0 0">Satu jari geser, dua jari cubit buat zoom dan putar. Sekitar 21 MB, dimuat sekali. Tombol ☾ buat lihat Pekanbaru malam hari.</p>
+      <p class="hint" style="margin:10px 0 0">Satu jari geser, dua jari cubit buat zoom dan putar. Sekitar 22 MB, dimuat sekali. Tombol 🌇 ganti suasana: senja, malam, siang. Mobil dan motor jalan beneran (kiri, kayak di sana).</p>
       <p class="hint" style="margin:2px 0 0;font-size:10px">Data: © OpenStreetMap contributors (ODbL), Microsoft Global ML Building Footprints (ODbL), NASA SRTM. Landmark dimodel dari data publik, bukan replika persis.</p>
     </div>
   </section>
@@ -5091,9 +5091,11 @@ function ktInit(){
     if(!KT.R){
       const cv=$('#ktCv'); const R=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
       R.outputColorSpace=T.SRGBColorSpace; R.toneMapping=T.NeutralToneMapping; R.toneMappingExposure=1.0;
+      R.shadowMap.enabled=true; R.shadowMap.type=T.PCFShadowMap; R.shadowMap.autoUpdate=false;   // sun shadows, redrawn only when the view moves far enough
       const scene=new T.Scene(), sky=new T.Color(0xc6d9e4); scene.background=sky; scene.fog=new T.Fog(sky,5000,18000);
       const cam=new T.PerspectiveCamera(45,1,3,40000);
-      const hemi=new T.HemisphereLight(0xe4f0ff,0x4c5a3c,1.7); scene.add(hemi); const sun=new T.DirectionalLight(0xfff0d8,2.3); sun.position.set(-3000,5000,2000); scene.add(sun);
+      const hemi=new T.HemisphereLight(0xe4f0ff,0x4c5a3c,1.7); scene.add(hemi); const sun=new T.DirectionalLight(0xfff0d8,2.3); sun.position.set(-3000,5000,2000); scene.add(sun); scene.add(sun.target);
+      sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); sun.shadow.bias=-.0004; sun.shadow.normalBias=.6; sun.shadow.camera.near=10; sun.shadow.camera.far=16000;
       const ctl=new MC.MapControls(cam,cv); ctl.enableDamping=true; ctl.dampingFactor=.12; ctl.screenSpacePanning=false;
       ctl.maxPolarAngle=1.38; ctl.minDistance=40; ctl.maxDistance=15000; ctl.zoomToCursor=true;
       ctl.addEventListener('change',()=>{ KT.dirty=true; }); ctl.addEventListener('start',()=>{ KT.fly=null; });
@@ -5115,7 +5117,7 @@ function ktInit(){
     box.innerHTML=KT.labels.map((l,i)=>`<div class="ktL k-${l.t}" data-kti="${i}"${l.t==='lm'||l.t==='home'?' role="button" tabindex="0"':''}>${l.t==='home'?`<b>${esc(l.n)}</b><small>${esc(l.w)}</small>`:esc(l.n)}</div>`).join('');
     KT.labels.forEach((l,i)=>{ l.el=box.children[i]; l.vis=false; l.bw=Math.round(String(l.n).length*(l.t==='di'?8.5:l.t==='rd'?6.2:6.9)+16); l.bh=l.t==='home'?36:l.t==='di'?18:20; });
     KT.ordered=KT.labels.slice().sort((a,b)=>KT_PRIO[a.t]-KT_PRIO[b.t]);
-    KT.ready=true; KT.loading=false; ktMsg(null); ktSetNight(ktIsNightPku()); ktTrees(); ktStreet(); ktCover(); KT.dirty=true; ktLoop();
+    KT.ready=true; KT.loading=false; ktMsg(null); ktSetMode(ktModePku()); ktTrees(); ktStreet(); ktCover(); KT.dirty=true; ktLoop();
   })
   .catch(e=>{ console.warn('kota 3D unavailable',e); KT.loading=false; KT.failed=true; ktMsg('Kota gagal dimuat. Tap di sini buat coba lagi.',null,true); });
 }
@@ -5146,9 +5148,22 @@ function ktGo(k){ if(!KT.ready) return;
   const t=KT.targets[k]; if(t) ktFlyTo(t.c,t.s); }
 function ktFull(on){ const fr=$('#ktFrame'); if(!fr) return; fr.classList.toggle('full',on); document.body.classList.toggle('ktNoScroll',on);
   const b=$('#ktFull'); b.textContent=on?'✕':'⤢'; b.setAttribute('aria-label',on?'Tutup layar penuh':'Layar penuh'); ktSize(); }
-function ktLoop(){ if(!KT.ready) return; const on=curTab()==='kota'&&!document.hidden;
-  if(on){ if(KT.fly&&!KT.walk) ktFlyStep(); const moved=KT.walk?ktWalkStep():KT.ctl.update(); if(moved||KT.dirty){ KT.R.render(KT.scene,KT.cam); ktPlace(); KT.dirty=false; } }
+function ktLoop(now){ if(!KT.ready) return; const on=curTab()==='kota'&&!document.hidden; now=now||performance.now();
+  if(on){ if(KT.fly&&!KT.walk) ktFlyStep(); const moved=KT.walk?ktWalkStep():KT.ctl.update();
+    const tick=now-(KT.tAnim||0)>=33;                                     // traffic, boats and ripples move at ~30 fps
+    if(tick){ const dt=Math.min(.1,(now-(KT.tAnim||now))/1000); KT.tAnim=now; KT.uTime.value=now/1000; ktTrafficStep(dt,now/1000); }
+    if(moved||KT.dirty||tick){ ktShadowFit(); KT.R.render(KT.scene,KT.cam); if(moved||KT.dirty) ktPlace(); KT.dirty=false; } }
+  else KT.tAnim=0;
   requestAnimationFrame(ktLoop); }
+// keep the sun's shadow box around what you're looking at; re-render the shadow map only when that box has to move
+function ktShadowFit(){ const {sun,cam,ctl,R}=KT; if(!sun) return; const tg=ctl.target, d=cam.position.distanceTo(tg);
+  const size=Math.min(9000,Math.max(350,d*.95)), S=KT.sh||{};
+  if(!KT.shadowDirty&&S.size&&Math.abs(size/S.size-1)<.18&&Math.hypot(tg.x-S.x,tg.z-S.z)<size*.12) return;
+  const tx=Math.round(tg.x/(size/1024))*(size/1024), tz=Math.round(tg.z/(size/1024))*(size/1024);
+  const dir=KT.sunDir; sun.target.position.set(tx,tg.y,tz); sun.position.set(tx+dir[0]*8000,tg.y+dir[1]*8000,tz+dir[2]*8000);
+  sun.target.updateMatrixWorld(); sun.updateMatrixWorld();
+  const c=sun.shadow.camera; c.left=-size; c.right=size; c.top=size; c.bottom=-size; c.updateProjectionMatrix();
+  KT.sh={size,x:tg.x,z:tg.z}; KT.shadowDirty=false; R.shadowMap.needsUpdate=true; }
 // project the labels; nearer and more important ones win, overlapping ones hide
 function ktPlace(){ const {cam,v,v2,w,h}=KT, cp=cam.position, taken=[], LIM=KT.walk?KT_WLIM:KT_LIM;
   for(const l of KT.ordered){ let show=KT.show[KT_LAYER[l.t]];
@@ -5174,8 +5189,8 @@ $('#tabKota').addEventListener('click',e=>{
   if(b.id==='ktLoad'){ if(KT.failed) ktInit(); return; }
   if(b.id==='ktFull') return ktFull(!$('#ktFrame').classList.contains('full'));
   if(b.id==='ktHome') return KT.ready&&ktHome();
-  if(b.id==='ktNight') return KT.ready&&ktSetNight(!KT.night);
-  if(b.dataset.ktl){ const k=b.dataset.ktl; KT.show[k]=!KT.show[k]; if(k==='tree'&&KT.trees) KT.trees.visible=KT.show.tree; if(k==='traffic'&&KT.traffic) KT.traffic.visible=KT.show.traffic; b.classList.toggle('sel',KT.show[k]); b.setAttribute('aria-pressed',KT.show[k]); KT.dirty=true; return; }
+  if(b.id==='ktNight') return KT.ready&&ktSetMode({day:'dusk',dusk:'night',night:'day'}[KT.mode]||'dusk');
+  if(b.dataset.ktl){ const k=b.dataset.ktl; KT.show[k]=!KT.show[k]; if(k==='tree'&&KT.trees) KT.trees.visible=KT.show.tree; if(k==='traffic'&&KT.traffic){ KT.traffic.visible=KT.show.traffic; (KT.carLights||[]).forEach(p=>p.visible=KT.show.traffic&&KT_MODES[KT.mode].lamps); } b.classList.toggle('sel',KT.show[k]); b.setAttribute('aria-pressed',KT.show[k]); KT.dirty=true; return; }
   if(b.dataset.ktgo) return ktGo(b.dataset.ktgo);
   if(b.dataset.kti){ const l=KT.labels[+b.dataset.kti]; if(l&&(l.t==='lm'||l.t==='home')&&KT.walk) return ktWalkTo(l.p); if(l&&(l.t==='lm'||l.t==='home')) ktFlyTo([l.p[0],l.p[1]-(l.t==='home'?28:45),l.p[2]],l.t==='home'?300:200); }
 });
@@ -5184,11 +5199,20 @@ $('#tabKota').addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ')&
 document.addEventListener('visibilitychange',()=>{ KT.dirty=true; });
 
 // ---- Kota 3D details: facade windows, night mode (lit windows, street lights, floodlit landmarks), trees, sky ----
-KT.uNight={value:0};
-function ktSky(night){ const c=document.createElement('canvas'); c.width=2; c.height=256; const x=c.getContext('2d'), g=x.createLinearGradient(0,0,0,256);
-  if(night){ g.addColorStop(0,'#050914'); g.addColorStop(.62,'#14223b'); g.addColorStop(1,'#2d3550'); }
-  else { g.addColorStop(0,'#7fa9cf'); g.addColorStop(.6,'#bcd4e4'); g.addColorStop(1,'#e6e9e2'); }
-  x.fillStyle=g; x.fillRect(0,0,2,256); const t=new KT.T.CanvasTexture(c); t.colorSpace=KT.T.SRGBColorSpace; return t; }
+KT.uNight={value:0}; KT.uTime={value:0}; KT.uSky={value:null}; KT.sunDir=[-.45,.75,.3];
+// the Siak ripples: small moving waves bend the light on the water
+function ktWater(m){ KT.uSky.value=new KT.T.Color(0xc6d9e4); m.onBeforeCompile=sh=>{ sh.uniforms.uTime=KT.uTime; sh.uniforms.uSky=KT.uSky;
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vKWP;').replace('#include <project_vertex>','#include <project_vertex>\n vKWP=(modelMatrix*vec4(transformed,1.)).xyz;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uTime; uniform vec3 uSky; varying vec3 vKWP; float kFr;')
+    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+  { vec2 p=vKWP.xz; float t=uTime; vec2 g=vec2(0.);
+    g+=vec2(cos(p.x*.11+t*1.3+p.y*.04),cos(p.y*.13+t*1.1))*.5;
+    g+=vec2(cos((p.x+p.y)*.31+t*2.1),cos((p.x-p.y)*.27-t*1.7))*.28;
+    g+=vec2(cos(p.x*.83-t*2.9+p.y*.2),cos(p.y*.77+t*2.5-p.x*.3))*.14;
+    float k=.16*(1.-smoothstep(600.,4000.,length(vViewPosition)));
+    normal=normalize((viewMatrix*vec4(normalize(vec3(-g.x*k*1.6,1.,-g.y*k*1.6)),0.)).xyz); kFr=pow(1.-max(dot(normal,normalize(vViewPosition)),0.),3.); }`)
+    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n  totalEmissiveRadiance+=uSky*(.03+.32*kFr);'); };   // the sky mirrored in the river
+  m.customProgramCacheKey=()=>'ktWater'; m.needsUpdate=true; }
 // windows drawn by the GPU on every wall: floors every 3.3 m, a bay every 2.9 m; at night a random share light up warm
 function ktFacade(m){ m.onBeforeCompile=sh=>{ sh.uniforms.uNight=KT.uNight;
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP; varying vec3 vWN;')
@@ -5211,12 +5235,13 @@ function ktGreen(o){ const g=o.geometry, ca=g.attributes.color, pa=g.attributes.
     ca.setXYZ(i,.13+.13*n+.12*dry,.22+.14*n,.08+.05*n+.06*dry); }
   ca.needsUpdate=true; }
 function ktDress(root){ const T=KT.T, mats={}; KT.bmats=[]; KT.lm=[];
-  root.traverse(o=>{ if(o.isMesh&&/Pekanbaru_Terrain/.test((o.name||'')+' '+(o.parent&&o.parent.name||''))){ o.material=o.material.clone(); o.userData.ter=true; ktGreen(o); } });
+  root.traverse(o=>{ if(o.isMesh&&/Pekanbaru_Terrain/.test((o.name||'')+' '+(o.parent&&o.parent.name||''))){ o.material=o.material.clone(); o.userData.ter=true; o.receiveShadow=true; ktGreen(o); } });
   root.traverse(o=>{ if(!o.isMesh) return; o.matrixAutoUpdate=false; o.updateMatrix();
     const nm=(o.name||'')+' '+(o.parent&&o.parent.name||''), m=o.material; if(!m) return;
     if(o.userData.ter) return;                                                // terrain keeps the plain look
-    if(/Buildings_/.test(nm)){ if(!mats.b){ mats.b=m; ktFacade(m); } return; }
-    if(m.name==='Water_Mat'){ m.roughness=.1; m.metalness=.2; m.color.set(0x3a2a1c); m.metalness=.35; m.roughness=.07; }   // tea-brown peat water of the Siak
+    if(/Buildings_/.test(nm)){ o.castShadow=o.receiveShadow=true; if(!mats.b){ mats.b=m; ktFacade(m); } return; }
+    if(/^LM_/.test(m.name)||/LM_/.test(nm)){ o.castShadow=o.receiveShadow=true; } else o.receiveShadow=true;
+    if(m.name==='Water_Mat'){ m.roughness=.1; m.metalness=.2; m.color.set(0x3a2a1c); m.metalness=.35; m.roughness=.07; o.castShadow=false; if(!mats.w){ mats.w=m; ktWater(m); } }   // tea-brown peat water of the Siak
     if(/^(LM_|Road_)/.test(m.name)&&!mats[m.name]){ mats[m.name]=m; KT.lm.push(m); m.userData.e0=m.emissive.clone(); }
   });
   // street lights along the main roads (shown at night)
@@ -5229,8 +5254,7 @@ function ktDress(root){ const T=KT.T, mats={}; KT.bmats=[]; KT.lm=[];
   const tex=new T.CanvasTexture(cv), geo=new T.BufferGeometry(); geo.setAttribute('position',new T.Float32BufferAttribute(pts,3));
   KT.lamps=new T.Points(geo,new T.PointsMaterial({size:34,map:tex,transparent:true,depthWrite:false,blending:T.AdditiveBlending,color:0xffc070,sizeAttenuation:true}));
   KT.lamps.visible=false; KT.scene.add(KT.lamps);
-  KT.skyDay=ktSky(false); KT.skyNight=ktSky(true);
-}
+  }
 // trees: one low-poly crown per tree, instanced; placed in Blender on open ground only
 function ktTrees(){ const T=KT.T;
   import('three/addons/utils/BufferGeometryUtils.js').then(BU=>{ KT.BU=BU; return fetch('models/pekanbaru_trees.bin'); }).then(r=>{ if(!r.ok) throw new Error('trees '+r.status); return r.arrayBuffer(); }).then(buf=>{
@@ -5246,21 +5270,31 @@ function ktTrees(){ const T=KT.T;
       M.compose(p,q,s); tm.setMatrixAt(i,M);
       c.setHSL(.24+.08*h,.42+.18*((h*7)%1),.20+.09*((h*13)%1)); tm.setColorAt(i,c); }
     tm.instanceMatrix.needsUpdate=true; if(tm.instanceColor) tm.instanceColor.needsUpdate=true;
-    tm.computeBoundingSphere(); tm.visible=KT.show.tree!==false; KT.trees=tm; KT.scene.add(tm); KT.dirty=true;
+    tm.computeBoundingSphere(); tm.castShadow=true; tm.visible=KT.show.tree!==false; KT.trees=tm; KT.shadowDirty=true; KT.scene.add(tm); KT.dirty=true;
   }).catch(e=>console.warn('trees unavailable',e)); }
-function ktIsNightPku(){ try{ const h=+new Intl.DateTimeFormat('en-GB',{hour:'numeric',hourCycle:'h23',timeZone:'Asia/Jakarta'}).format(new Date()); return h>=18||h<6; }catch(e){ return false; } }
-function ktSetNight(on){ KT.night=on; const T=KT.T; if(!KT.scene) return;
-  KT.uNight.value=on?1:0;
-  KT.hemi.color.set(on?0x7d93c4:0xe4f0ff); KT.hemi.groundColor.set(on?0x10141c:0x4c5a3c); KT.hemi.intensity=on?.8:1.7;
-  KT.sun.color.set(on?0x9fb6ff:0xfff0d8); KT.sun.intensity=on?.5:2.3;
-  if(KT.skyDay){ KT.scene.background=on?KT.skyNight:KT.skyDay; }
-  KT.scene.fog.color.set(on?0x1e2a44:0xc6d9e4); KT.scene.fog.far=on?24000:18000;
-  if(KT.lamps) KT.lamps.visible=on;
+function ktModePku(){ try{ const p=new Intl.DateTimeFormat('en-GB',{hour:'numeric',minute:'numeric',hourCycle:'h23',timeZone:'Asia/Jakarta'}).formatToParts(new Date()), g=k=>+p.find(x=>x.type===k).value, m=g('hour')*60+g('minute');
+    return m>=17*60&&m<18*60+30||m>=5*60+15&&m<6*60+30?'dusk':m>=18*60+30||m<5*60+15?'night':'day'; }catch(e){ return 'day'; } }
+const ktIsNightPku=()=>ktModePku()==='night';
+// day · dusk (senja over the Siak) · night
+const KT_MODES={
+  day:  {hemi:[0xe4f0ff,0x4c5a3c,1.7],sun:[0xfff0d8,2.3],dir:[-.45,.75,.3],fog:[0xc6d9e4,5000,18000],exp:1,glow:0,lamps:false,sky:['#7fa9cf','#bcd4e4','#e6e9e2']},
+  dusk: {hemi:[0xc9bfe0,0x4a3f36,1.35],sun:[0xffa868,3.1],dir:[-.9,.26,.34],fog:[0xc99886,6500,21000],exp:1.08,glow:.5,lamps:true,sky:['#2f4572','#d9876a','#f7c98c']},
+  night:{hemi:[0x7d93c4,0x10141c,.8],sun:[0x9fb6ff,.5],dir:[.35,.8,-.45],fog:[0x1e2a44,5000,24000],exp:1,glow:1,lamps:true,sky:['#050914','#14223b','#2d3550']}};
+function ktSkyTex(c3){ const c=document.createElement('canvas'); c.width=2; c.height=256; const x=c.getContext('2d'), g=x.createLinearGradient(0,0,0,256);
+  g.addColorStop(0,c3[0]); g.addColorStop(.62,c3[1]); g.addColorStop(1,c3[2]); x.fillStyle=g; x.fillRect(0,0,2,256); const t=new KT.T.CanvasTexture(c); t.colorSpace=KT.T.SRGBColorSpace; return t; }
+function ktSetNight(on){ ktSetMode(on?'night':'day'); }
+function ktSetMode(mode){ const P=KT_MODES[mode]||KT_MODES.day; KT.mode=mode; KT.night=mode==='night'; if(!KT.scene) return; const gl=P.glow;
+  KT.uNight.value=gl; KT.R.toneMappingExposure=P.exp;
+  KT.hemi.color.set(P.hemi[0]); KT.hemi.groundColor.set(P.hemi[1]); KT.hemi.intensity=P.hemi[2];
+  KT.sun.color.set(P.sun[0]); KT.sun.intensity=P.sun[1]; const L=Math.hypot(...P.dir); KT.sunDir=P.dir.map(v=>v/L); KT.shadowDirty=true;
+  KT.skies=KT.skies||{}; KT.scene.background=KT.skies[mode]||(KT.skies[mode]=ktSkyTex(P.sky));
+  KT.scene.fog.color.set(P.fog[0]); if(KT.uSky.value) KT.uSky.value.set(P.fog[0]).multiplyScalar(mode==='night'?.5:.6); KT.scene.fog.near=P.fog[1]; KT.scene.fog.far=P.fog[2];
+  if(KT.lamps){ KT.lamps.visible=P.lamps; KT.lamps.material.opacity=mode==='dusk'?.45:1; } if(KT.carLights) KT.carLights.forEach(p=>p.visible=P.lamps&&KT.show.traffic!==false);
   (KT.lm||[]).forEach(m=>{ const n=m.name; let e=null;
-    if(on){ if(n==='LM_Cable') e=[1,.85,.55,1.6]; else if(n==='LM_DomeGreen') e=[.15,.75,.35,.35]; else if(n==='LM_White'||n==='LM_Marble'||n==='LM_PylonWhite') e=[1,.9,.75,.22];
+    if(gl){ if(n==='LM_Cable') e=[1,.85,.55,1.6]; else if(n==='LM_DomeGreen') e=[.15,.75,.35,.35]; else if(n==='LM_White'||n==='LM_Marble'||n==='LM_PylonWhite') e=[1,.9,.75,.22];
       else if(/Glass|OfficeBands|LibraryBands|HospitalBands|HotelBands/.test(n)) e=[.55,.8,.85,.35]; else if(n==='LM_StadiumSeats'||n==='LM_Pitch') e=[.55,.7,.45,.12]; else if(n==='LM_MalayYellow') e=[1,.75,.2,.6]; else if(n==='LM_Gold') e=[1,.8,.3,.8]; else if(n==='LM_SteelArch') e=[.6,.75,1,.25]; }
-    if(e){ m.emissive.setRGB(e[0],e[1],e[2]); m.emissiveIntensity=e[3]; } else if(m.userData.e0){ m.emissive.copy(m.userData.e0); m.emissiveIntensity=1; } });
-  const b=$('#ktNight'); if(b){ b.textContent=on?'☀':'☾'; b.setAttribute('aria-label',on?'Siang':'Malam'); }
+    if(e){ m.emissive.setRGB(e[0],e[1],e[2]); m.emissiveIntensity=e[3]*gl; } else if(m.userData.e0){ m.emissive.copy(m.userData.e0); m.emissiveIntensity=1; } });
+  const b=$('#ktNight'); if(b){ const nx={day:'dusk',dusk:'night',night:'day'}[mode]; b.textContent={day:'🌇',dusk:'☾',night:'☀'}[mode]; b.setAttribute('aria-label',{dusk:'Senja',night:'Malam',day:'Siang'}[nx]); }
   KT.dirty=true; }
 
 // ---- Kota 3D street life: vehicles (left-hand traffic), street-light poles, pompong boats on the Siak
@@ -5292,10 +5326,56 @@ function ktStreet(){ const T=KT.T;
     // pompong boats
     if(nB){ const boat=M([box(10,1.2,2.4,0,0,0,1),box(4.2,1.5,2,-1.6,1.3,0,.6),box(4.6,.1,2.3,-1.6,2.1,0,1.15)]), bm=new T.InstancedMesh(boat,mat,nB), HB=[0x1f4d8c,0x8e1d12,0x1f6b45,0xd8d0b8];
       for(let i=0;i<nB;i++){ const r=rec(nL+nV+i); p.set(r[0],r[1],r[2]); q.setFromAxisAngle(up,r[3]); Mx.compose(p,q,one); bm.setMatrixAt(i,Mx); bm.setColorAt(i,c.setHex(HB[i%HB.length])); }
-      bm.computeBoundingSphere(); group.add(bm); }
+      bm.computeBoundingSphere(); group.add(bm); KT.boats=bm; KT.boat0=Float32Array.from(bm.instanceMatrix.array); bm.instanceMatrix.setUsage(T.DynamicDrawUsage); }
     group.visible=KT.show.traffic!==false; KT.traffic=group; KT.scene.add(group); KT.dirty=true;
+    KT.veh={G,PAL,mat,BU,stat:group.children.filter(o=>o!==KT.boats)}; ktTraffic();
   }).catch(e=>console.warn('street life unavailable',e)); }
 
+// ---- Kota 3D moving traffic: cars and motorbikes follow the real lanes (OSM, left-hand), turn at junctions, U-turn at dead ends
+function ktTraffic(){ const T=KT.T, V=KT.veh;
+  fetch('models/pekanbaru_lanes.bin').then(r=>{ if(!r.ok) throw new Error('lanes '+r.status); return r.arrayBuffer(); }).then(buf=>{
+    const h=new Uint32Array(buf,0,2), nL=h[0], nP=h[1], H=new DataView(buf,8,nL*8), NX=new Int32Array(buf,8+nL*8,nL*4), Q=new Int16Array(buf,8+nL*8+nL*16,nP*3);
+    const P=new Float32Array(nP*3); for(let i=0;i<nP;i++){ P[i*3]=Q[i*3]/2; P[i*3+1]=Q[i*3+1]/10; P[i*3+2]=Q[i*3+2]/2; }
+    const lo=new Int32Array(nL), ln=new Int32Array(nL), lc=new Uint8Array(nL), len=new Float32Array(nL), last=new Float32Array(nL);
+    for(let i=0;i<nL;i++){ lo[i]=H.getUint32(i*8,true); ln[i]=H.getUint16(i*8+4,true); lc[i]=H.getUint16(i*8+6,true);
+      const a=(lo[i]+ln[i]-2)*3, b=a+3; last[i]=Math.max(.5,Math.hypot(P[b]-P[a],P[b+2]-P[a+2])); len[i]=6*(ln[i]-2)+last[i]; }
+    // spawn: busier on trunk/primary roads
+    const GAP=[[26,48],[40,80],[70,140]], SPD=[12.5,10.5,8], cars=[]; let seed=12345; const rnd=()=>(seed=(seed*1103515245+12345)>>>0)/4294967296;
+    for(let i=0;i<nL;i++){ let d=rnd()*GAP[lc[i]][0]; while(d<len[i]&&cars.length<9000){ const u=rnd(); cars.push([i,d,u<.55?0:u<.78?1:u<.97?2:3]); d+=GAP[lc[i]][0]+rnd()*(GAP[lc[i]][1]-GAP[lc[i]][0]); } }
+    const box=(sx,sy,sz,x,y,z,c)=>{ const g=new T.BoxGeometry(sx,sy,sz); g.translate(x,y,z); g.deleteAttribute('uv'); g.setAttribute('color',new T.BufferAttribute(new Float32Array(g.attributes.position.count*3).fill(c),3)); return g; };
+    const truck=V.BU.mergeGeometries([box(2.2,2.2,2.3,3.1,1.5,0,1),box(6.4,2.9,2.4,-1.4,1.95,0,.95),box(.9,.9,2.4,2.9,.45,0,.05),box(.9,.9,2.4,-3.2,.45,0,.05),box(.25,.8,2.1,4.25,1.9,0,.15)],false);
+    const G=V.G.concat([truck]), PAL=V.PAL.concat([[0xe8e4da,0xd2702a,0x2a5a8c,0x8a1b12]]), cnt=[0,0,0,0]; cars.forEach(c=>{ c[3]=cnt[c[2]]++; });
+    const ims=G.map((g,k)=>{ const im=new T.InstancedMesh(g,V.mat,Math.max(1,cnt[k])); im.count=cnt[k]; im.frustumCulled=false; im.instanceMatrix.setUsage(T.DynamicDrawUsage); return im; });
+    const c=new T.Color(); cars.forEach((r,i)=>{ const pal=PAL[r[2]]; ims[r[2]].setColorAt(r[3],c.setHex(pal[(i*2654435761>>>0)%pal.length])); });
+    ims.forEach(im=>{ if(im.instanceColor) im.instanceColor.needsUpdate=true; });
+    // head- and tail-lights for dusk and night
+    const glow=(col)=>{ const cv=document.createElement('canvas'); cv.width=cv.height=32; const x=cv.getContext('2d'), g=x.createRadialGradient(16,16,0,16,16,16); g.addColorStop(0,col); g.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=g; x.fillRect(0,0,32,32); return new T.CanvasTexture(cv); };
+    const lights=[['rgba(255,250,225,1)',0xfff4d8,7],['rgba(255,60,40,1)',0xff3020,4.5]].map(([cs,col,sz])=>{ const g=new T.BufferGeometry(); g.setAttribute('position',new T.BufferAttribute(new Float32Array(cars.length*3),3).setUsage(T.DynamicDrawUsage));
+      const p=new T.Points(g,new T.PointsMaterial({size:sz,map:glow(cs),color:col,transparent:true,depthWrite:false,blending:T.AdditiveBlending})); p.frustumCulled=false; return p; });
+    V.stat.forEach(o=>{ KT.traffic.remove(o); });                      // the parked copies from Blender make way for the moving ones
+    ims.forEach(im=>KT.traffic.add(im)); lights.forEach(p=>KT.scene.add(p)); KT.carLights=lights;
+    const HALF=[.9,2.25,2.2,4.3];
+    KT.tr={P,lo,ln,lc,len,last,NX,SPD,HALF,cars,ims,lights,rnd,nL};
+    ktSetMode(KT.mode||'day'); ktTrafficStep(0,0);
+  }).catch(e=>console.warn('moving traffic unavailable',e)); }
+function ktTrafficStep(dt,t){
+  const B=KT.boats; if(B&&KT.boat0&&KT.traffic&&KT.traffic.visible){ const A=B.instanceMatrix.array, A0=KT.boat0;   // pompong boats bob on the current
+    for(let i=0;i<B.count;i++){ const o=i*16, ph=i*1.7; A[o+13]=A0[o+13]+.18*Math.sin(t*1.6+ph); const k=.025*Math.sin(t*1.1+ph);
+      A[o+4]=A0[o+4]-k*A0[o]; A[o+6]=A0[o+6]-k*A0[o+2]; A[o+12]=A0[o+12]+3*Math.sin(t*.07+ph)*A0[o]; A[o+14]=A0[o+14]+3*Math.sin(t*.07+ph)*A0[o+2]; }
+    B.instanceMatrix.needsUpdate=true; }
+  const R=KT.tr; if(!R||!KT.traffic||!KT.traffic.visible) return;
+  const {P,lo,ln,len,last,NX,SPD,lc,HALF,cars,ims,lights,rnd,nL}=R, lit=lights[0].visible, HF=lights[0].geometry.attributes.position.array, TL=lights[1].geometry.attributes.position.array;
+  for(let i=0;i<cars.length;i++){ const r=cars[i]; let L=r[0], d=r[1]+SPD[lc[L]]*(r[2]===0?1.05:1)*dt;
+    while(d>=len[L]){ d-=len[L]; const o=L*4; let n=0; while(n<4&&NX[o+n]>=0) n++;
+      if(n){ const u=rnd(); L=NX[o+(u<.55?0:Math.floor(u*n)%n)]; } else { L=Math.floor(rnd()*nL); d=rnd()*len[L]; } }
+    r[0]=L; r[1]=d;
+    const n=ln[L], seg=Math.min(Math.floor(d/6),n-2), f=seg<n-2?(d-seg*6)/6:Math.min(1,(d-seg*6)/last[L]), a=(lo[L]+seg)*3;
+    const ax=P[a],ay=P[a+1],az=P[a+2], dx=P[a+3]-ax, dy=P[a+4]-ay, dz=P[a+5]-az, x=ax+dx*f, y=ay+dy*f, z=az+dz*f, hl=Math.hypot(dx,dz)||1, cs=dx/hl, sn=-dz/hl;
+    const A=ims[r[2]].instanceMatrix.array, o=r[3]*16;
+    A[o]=cs; A[o+1]=0; A[o+2]=-sn; A[o+3]=0; A[o+4]=0; A[o+5]=1; A[o+6]=0; A[o+7]=0; A[o+8]=sn; A[o+9]=0; A[o+10]=cs; A[o+11]=0; A[o+12]=x; A[o+13]=y; A[o+14]=z; A[o+15]=1;
+    if(lit){ const hf=HALF[r[2]], j=i*3, hy=y+(r[2]===0?1:.7); HF[j]=x+cs*hf; HF[j+1]=hy; HF[j+2]=z-sn*hf; TL[j]=x-cs*hf; TL[j+1]=hy; TL[j+2]=z+sn*hf; } }
+  ims.forEach(im=>{ im.instanceMatrix.needsUpdate=true; });
+  if(lit) lights.forEach(p=>{ p.geometry.attributes.position.needsUpdate=true; }); }
 // ---- Kota 3D ground cover from OSM: parks & lawns, sports pitches, cemeteries, forest, parking lots
 function ktCover(){ const T=KT.T;
   fetch('models/pekanbaru_ground.bin').then(r=>{ if(!r.ok) throw new Error('ground '+r.status); return r.arrayBuffer(); }).then(buf=>{
@@ -5305,7 +5385,7 @@ function ktCover(){ const T=KT.T;
     for(let i=0;i<nv;i++){ pos[i*3]=P[i*3]/2; pos[i*3+1]=P[i*3+1]/10; pos[i*3+2]=P[i*3+2]/2; c.setHex(PAL[K[i]]||PAL[0]); col[i*3]=c.r; col[i*3+1]=c.g; col[i*3+2]=c.b; }
     const g=new T.BufferGeometry(); g.setAttribute('position',new T.BufferAttribute(pos,3)); g.setAttribute('color',new T.BufferAttribute(col,3)); g.setIndex(new T.BufferAttribute(I,1)); g.computeVertexNormals();
     const m=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
-    m.matrixAutoUpdate=false; KT.scene.add(m); KT.cover=m; KT.dirty=true;
+    m.matrixAutoUpdate=false; m.receiveShadow=true; KT.scene.add(m); KT.cover=m; KT.dirty=true;
   }).catch(e=>console.warn('ground cover unavailable',e)); }
 // ---- Kota 3D walk mode: first person at street level, bump into walls, cross the Siak only on bridges
 const KT_WLIM={home:6000,lm:1800,rv:1500,di:0,rd:280}, KT_CELL=48;
