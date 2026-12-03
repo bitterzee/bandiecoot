@@ -791,7 +791,7 @@ body.ktNoScroll{overflow:hidden}
         <div class="ktLoad" id="ktLoad"><b id="ktLoadT">Memuat kota…</b><div class="ktBar" id="ktBar"><i id="ktBarI"></i></div><span id="ktPct"></span></div>
       </div>
       <div class="ktLayers" id="ktLayers"></div>
-      <p class="hint" style="margin:10px 0 0">Satu jari geser, dua jari cubit buat zoom dan putar. Sekitar 22 MB, dimuat sekali. Tombol 🌇 ganti suasana: senja, malam, siang. Mobil dan motor jalan beneran (kiri, kayak di sana).</p>
+      <p class="hint" style="margin:10px 0 0">Satu jari geser, dua jari cubit buat zoom dan putar. Sekitar 24 MB, dimuat sekali. Tombol 🌇 ganti suasana: senja, malam, siang. Mobil dan motor jalan beneran (kiri, kayak di sana).</p>
       <p class="hint" style="margin:2px 0 0;font-size:10px">Data: © OpenStreetMap contributors (ODbL), Microsoft Global ML Building Footprints (ODbL), NASA SRTM. Landmark dimodel dari data publik, bukan replika persis.</p>
     </div>
   </section>
@@ -5117,7 +5117,7 @@ function ktInit(){
     box.innerHTML=KT.labels.map((l,i)=>`<div class="ktL k-${l.t}" data-kti="${i}"${l.t==='lm'||l.t==='home'?' role="button" tabindex="0"':''}>${l.t==='home'?`<b>${esc(l.n)}</b><small>${esc(l.w)}</small>`:esc(l.n)}</div>`).join('');
     KT.labels.forEach((l,i)=>{ l.el=box.children[i]; l.vis=false; l.bw=Math.round(String(l.n).length*(l.t==='di'?8.5:l.t==='rd'?6.2:6.9)+16); l.bh=l.t==='home'?36:l.t==='di'?18:20; });
     KT.ordered=KT.labels.slice().sort((a,b)=>KT_PRIO[a.t]-KT_PRIO[b.t]);
-    KT.ready=true; KT.loading=false; ktMsg(null); ktSetMode(ktModePku()); ktTrees(); ktStreet(); ktCover(); KT.dirty=true; ktLoop();
+    KT.ready=true; KT.loading=false; ktMsg(null); ktSetMode(ktModePku()); ktTrees(); ktStreet(); ktCover(); ktCanopy(); KT.dirty=true; ktLoop();
   })
   .catch(e=>{ console.warn('kota 3D unavailable',e); KT.loading=false; KT.failed=true; ktMsg('Kota gagal dimuat. Tap di sini buat coba lagi.',null,true); });
 }
@@ -5190,7 +5190,7 @@ $('#tabKota').addEventListener('click',e=>{
   if(b.id==='ktFull') return ktFull(!$('#ktFrame').classList.contains('full'));
   if(b.id==='ktHome') return KT.ready&&ktHome();
   if(b.id==='ktNight') return KT.ready&&ktSetMode({day:'dusk',dusk:'night',night:'day'}[KT.mode]||'dusk');
-  if(b.dataset.ktl){ const k=b.dataset.ktl; KT.show[k]=!KT.show[k]; if(k==='tree'&&KT.trees) KT.trees.visible=KT.show.tree; if(k==='traffic'&&KT.traffic){ KT.traffic.visible=KT.show.traffic; (KT.carLights||[]).forEach(p=>p.visible=KT.show.traffic&&KT_MODES[KT.mode].lamps); } b.classList.toggle('sel',KT.show[k]); b.setAttribute('aria-pressed',KT.show[k]); KT.dirty=true; return; }
+  if(b.dataset.ktl){ const k=b.dataset.ktl; KT.show[k]=!KT.show[k]; if(k==='tree'){ if(KT.trees) KT.trees.visible=KT.show.tree; if(KT.canopy) KT.canopy.visible=KT.show.tree; KT.shadowDirty=true; } if(k==='traffic'&&KT.traffic){ KT.traffic.visible=KT.show.traffic; (KT.carLights||[]).forEach(p=>p.visible=KT.show.traffic&&KT_MODES[KT.mode].lamps); } b.classList.toggle('sel',KT.show[k]); b.setAttribute('aria-pressed',KT.show[k]); KT.dirty=true; return; }
   if(b.dataset.ktgo) return ktGo(b.dataset.ktgo);
   if(b.dataset.kti){ const l=KT.labels[+b.dataset.kti]; if(l&&(l.t==='lm'||l.t==='home')&&KT.walk) return ktWalkTo(l.p); if(l&&(l.t==='lm'||l.t==='home')) ktFlyTo([l.p[0],l.p[1]-(l.t==='home'?28:45),l.p[2]],l.t==='home'?300:200); }
 });
@@ -5387,6 +5387,18 @@ function ktCover(){ const T=KT.T;
     const m=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
     m.matrixAutoUpdate=false; m.receiveShadow=true; KT.scene.add(m); KT.cover=m; KT.dirty=true;
   }).catch(e=>console.warn('ground cover unavailable',e)); }
+// ---- Kota 3D Rumbai rainforest: the camp sits inside dense forest, drawn as one lumpy tree-top surface
+function ktCanopy(){ const T=KT.T;
+  fetch('models/pekanbaru_canopy.bin').then(r=>{ if(!r.ok) throw new Error('canopy '+r.status); return r.arrayBuffer(); }).then(buf=>{
+    const h=new Uint32Array(buf,0,2), nv=h[0], ni=h[1], P=new Int16Array(buf,8,nv*3), C=new Uint8Array(buf,8+nv*6,nv*3);
+    let o=8+nv*9; o+=(4-o%4)%4; const I=new Uint32Array(buf,o,ni);
+    const pos=new Float32Array(nv*3), col=new Float32Array(nv*3);
+    for(let i=0;i<nv*3;i+=3){ pos[i]=P[i]/2; pos[i+1]=P[i+1]/10; pos[i+2]=P[i+2]/2; }
+    for(let i=0;i<nv*3;i++){ const c=C[i]/255; col[i]=c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4); }
+    const g=new T.BufferGeometry(); g.setAttribute('position',new T.BufferAttribute(pos,3)); g.setAttribute('color',new T.BufferAttribute(col,3)); g.setIndex(new T.BufferAttribute(I,1)); g.computeVertexNormals(); g.computeBoundingSphere();
+    const m=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,flatShading:true}));
+    m.matrixAutoUpdate=false; m.castShadow=m.receiveShadow=true; m.visible=KT.show.tree!==false; KT.scene.add(m); KT.canopy=m; KT.shadowDirty=true; KT.dirty=true;
+  }).catch(e=>console.warn('forest canopy unavailable',e)); }
 // ---- Kota 3D walk mode: first person at street level, bump into walls, cross the Siak only on bridges
 const KT_WLIM={home:6000,lm:1800,rv:1500,di:0,rd:280}, KT_CELL=48;
 const ktPath=o=>{ let s='', q=o; while(q){ s+=' '+(q.name||''); q=q.parent; } return s; };
