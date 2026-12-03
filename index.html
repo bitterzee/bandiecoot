@@ -5117,7 +5117,7 @@ function ktInit(){
     box.innerHTML=KT.labels.map((l,i)=>`<div class="ktL k-${l.t}" data-kti="${i}"${l.t==='lm'||l.t==='home'?' role="button" tabindex="0"':''}>${l.t==='home'?`<b>${esc(l.n)}</b><small>${esc(l.w)}</small>`:esc(l.n)}</div>`).join('');
     KT.labels.forEach((l,i)=>{ l.el=box.children[i]; l.vis=false; l.bw=Math.round(String(l.n).length*(l.t==='di'?8.5:l.t==='rd'?6.2:6.9)+16); l.bh=l.t==='home'?36:l.t==='di'?18:20; });
     KT.ordered=KT.labels.slice().sort((a,b)=>KT_PRIO[a.t]-KT_PRIO[b.t]);
-    KT.ready=true; KT.loading=false; ktMsg(null); ktSetMode(ktModePku()); ktTrees(); ktStreet(); ktCover(); ktCanopy(); KT.dirty=true; ktLoop();
+    KT.ready=true; KT.loading=false; ktMsg(null); ktSetMode(ktModePku()); ktTrees(); ktStreet(); ktCover(); ktCanopy(); ktPalms(); KT.dirty=true; ktLoop();
   })
   .catch(e=>{ console.warn('kota 3D unavailable',e); KT.loading=false; KT.failed=true; ktMsg('Kota gagal dimuat. Tap di sini buat coba lagi.',null,true); });
 }
@@ -5152,7 +5152,7 @@ function ktLoop(now){ if(!KT.ready) return; const on=curTab()==='kota'&&!documen
   if(on){ if(KT.fly&&!KT.walk) ktFlyStep(); const moved=KT.walk?ktWalkStep():KT.ctl.update();
     const tick=now-(KT.tAnim||0)>=33;                                     // traffic, boats and ripples move at ~30 fps
     if(tick){ const dt=Math.min(.1,(now-(KT.tAnim||now))/1000); KT.tAnim=now; KT.uTime.value=now/1000; ktTrafficStep(dt,now/1000); }
-    if(moved||KT.dirty||tick){ ktShadowFit(); KT.R.render(KT.scene,KT.cam); if(moved||KT.dirty) ktPlace(); KT.dirty=false; } }
+    if(moved||KT.dirty||tick){ if(moved||KT.dirty) ktPalmLod(); ktShadowFit(); KT.R.render(KT.scene,KT.cam); if(moved||KT.dirty) ktPlace(); KT.dirty=false; } }
   else KT.tAnim=0;
   requestAnimationFrame(ktLoop); }
 // keep the sun's shadow box around what you're looking at; re-render the shadow map only when that box has to move
@@ -5190,7 +5190,7 @@ $('#tabKota').addEventListener('click',e=>{
   if(b.id==='ktFull') return ktFull(!$('#ktFrame').classList.contains('full'));
   if(b.id==='ktHome') return KT.ready&&ktHome();
   if(b.id==='ktNight') return KT.ready&&ktSetMode({day:'dusk',dusk:'night',night:'day'}[KT.mode]||'dusk');
-  if(b.dataset.ktl){ const k=b.dataset.ktl; KT.show[k]=!KT.show[k]; if(k==='tree'){ if(KT.trees) KT.trees.visible=KT.show.tree; if(KT.canopy) KT.canopy.visible=KT.show.tree; KT.shadowDirty=true; } if(k==='traffic'&&KT.traffic){ KT.traffic.visible=KT.show.traffic; (KT.carLights||[]).forEach(p=>p.visible=KT.show.traffic&&KT_MODES[KT.mode].lamps); } b.classList.toggle('sel',KT.show[k]); b.setAttribute('aria-pressed',KT.show[k]); KT.dirty=true; return; }
+  if(b.dataset.ktl){ const k=b.dataset.ktl; KT.show[k]=!KT.show[k]; if(k==='tree'){ if(KT.trees) KT.trees.visible=KT.show.tree; if(KT.canopy) KT.canopy.visible=KT.show.tree; if(KT.palms) KT.palms.visible=KT.show.tree; KT.shadowDirty=true; } if(k==='traffic'&&KT.traffic){ KT.traffic.visible=KT.show.traffic; (KT.carLights||[]).forEach(p=>p.visible=KT.show.traffic&&KT_MODES[KT.mode].lamps); } b.classList.toggle('sel',KT.show[k]); b.setAttribute('aria-pressed',KT.show[k]); KT.dirty=true; return; }
   if(b.dataset.ktgo) return ktGo(b.dataset.ktgo);
   if(b.dataset.kti){ const l=KT.labels[+b.dataset.kti]; if(l&&(l.t==='lm'||l.t==='home')&&KT.walk) return ktWalkTo(l.p); if(l&&(l.t==='lm'||l.t==='home')) ktFlyTo([l.p[0],l.p[1]-(l.t==='home'?28:45),l.p[2]],l.t==='home'?300:200); }
 });
@@ -5381,7 +5381,7 @@ function ktCover(){ const T=KT.T;
   fetch('models/pekanbaru_ground.bin').then(r=>{ if(!r.ok) throw new Error('ground '+r.status); return r.arrayBuffer(); }).then(buf=>{
     const h=new Uint32Array(buf,0,2), nv=h[0], ni=h[1], P=new Int16Array(buf,8,nv*3), K=new Uint8Array(buf,8+nv*6,nv);
     let o=8+nv*6+nv; o+=(4-o%4)%4; const I=new Uint32Array(buf,o,ni);
-    const pos=new Float32Array(nv*3), col=new Float32Array(nv*3), c=new T.Color(), PAL=[0x3f7230,0x4f8f38,0x5f6d45,0x24501c,0x585858];
+    const pos=new Float32Array(nv*3), col=new Float32Array(nv*3), c=new T.Color(), PAL=[0x3f7230,0x4f8f38,0x5f6d45,0x24501c,0x585858,0x5fa53a,0xdcc58e,0xb07a4c,0x4a5f2c,0x6d8a3c,0x58713a];   // …, golf fairway, sand/bunker, bare laterite, plantation floor, farm, scrub
     for(let i=0;i<nv;i++){ pos[i*3]=P[i*3]/2; pos[i*3+1]=P[i*3+1]/10; pos[i*3+2]=P[i*3+2]/2; c.setHex(PAL[K[i]]||PAL[0]); col[i*3]=c.r; col[i*3+1]=c.g; col[i*3+2]=c.b; }
     const g=new T.BufferGeometry(); g.setAttribute('position',new T.BufferAttribute(pos,3)); g.setAttribute('color',new T.BufferAttribute(col,3)); g.setIndex(new T.BufferAttribute(I,1)); g.computeVertexNormals();
     const m=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
@@ -5399,6 +5399,33 @@ function ktCanopy(){ const T=KT.T;
     const m=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,flatShading:true}));
     m.matrixAutoUpdate=false; m.castShadow=m.receiveShadow=true; m.visible=KT.show.tree!==false; KT.scene.add(m); KT.canopy=m; KT.shadowDirty=true; KT.dirty=true;
   }).catch(e=>console.warn('forest canopy unavailable',e)); }
+// ---- Kota 3D oil palm plantations east of the camp (OSM orchard/oil_palms): one palm every ~9 m in rows
+function ktPalmGeo(){ const T=KT.T, BU=KT.veh&&KT.veh.BU; const parts=[];
+  const col=(g,c)=>{ g.deleteAttribute('uv'); const a=new Float32Array(g.attributes.position.count*3); for(let i=0;i<a.length;i+=3){ a[i]=c[0]; a[i+1]=c[1]; a[i+2]=c[2]; } g.setAttribute('color',new T.BufferAttribute(a,3)); return g; };
+  const tr=new T.CylinderGeometry(.32,.45,7,5,1,true); tr.translate(0,3.5,0); parts.push(col(tr.toNonIndexed(),[.32,.24,.16]));
+  for(let k=0;k<9;k++){                                   // drooping fronds
+    const a=k/9*Math.PI*2+(k%2)*.2, ca=Math.cos(a), sa=Math.sin(a), L=4.6, w=.75, droop=k%2?1.7:1.1;
+    const p=[0,7.2,0, ca*L*.55-sa*w,7.6,sa*L*.55+ca*w, ca*L,7.2-droop,sa*L, ca*L*.55+sa*w,7.6,sa*L*.55-ca*w];
+    const g=new T.BufferGeometry(); g.setAttribute('position',new T.BufferAttribute(new Float32Array([...p.slice(0,3),...p.slice(3,6),...p.slice(6,9), ...p.slice(0,3),...p.slice(6,9),...p.slice(9,12)]),3)); g.computeVertexNormals();
+    parts.push(col(g,k%3?[.26,.42,.15]:[.33,.47,.17])); }
+  return BU.mergeGeometries(parts.map(g=>g.index?g.toNonIndexed():g),false); }
+function ktPalms(){ const T=KT.T;
+  fetch('models/pekanbaru_palms.bin').then(r=>{ if(!r.ok) throw new Error('palms '+r.status); return r.arrayBuffer(); }).then(buf=>{
+    const n=new Uint32Array(buf,0,1)[0], Q=new Int16Array(buf,4,n*3), R=new Uint8Array(buf,4+n*6,n), S=new Uint8Array(buf,4+n*7,n);
+    const wait=()=>{ if(!KT.veh) return setTimeout(wait,300);
+      const geo=ktPalmGeo(), mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+      const C=500, chunks=new Map();                      // 500 m chunks, hidden when far away
+      for(let i=0;i<n;i++){ const k=Math.floor(Q[i*3]/2/C)+','+Math.floor(Q[i*3+2]/2/C); if(!chunks.has(k)) chunks.set(k,[]); chunks.get(k).push(i); }
+      const grp=new T.Group(), m4=new T.Matrix4(), q=new T.Quaternion(), e=new T.Euler(), v=new T.Vector3(), sc=new T.Vector3(), cl=new T.Color();
+      for(const [k,ids] of chunks){ const im=new T.InstancedMesh(geo,mat,ids.length); let cx=0,cz=0;
+        ids.forEach((i,j)=>{ const s=S[i]/100; e.set((j%7-3)*.012,R[i]/256*Math.PI*2,0); q.setFromEuler(e); v.set(Q[i*3]/2,Q[i*3+1]/10-.2,Q[i*3+2]/2); sc.set(s,s*(.9+.2*((j*37)%10)/10),s);
+          im.setMatrixAt(j,m4.compose(v,q,sc)); im.setColorAt(j,cl.setHSL(.22+((j*13)%9)/150,.35,.78+((j*7)%10)/50)); cx+=v.x; cz+=v.z; });
+        im.computeBoundingSphere(); im.castShadow=true; im.userData.c=[cx/ids.length,cz/ids.length]; grp.add(im); }
+      grp.visible=KT.show.tree!==false; KT.scene.add(grp); KT.palms=grp; ktPalmLod(); KT.shadowDirty=true; KT.dirty=true; };
+    wait();
+  }).catch(e=>console.warn('palms unavailable',e)); }
+function ktPalmLod(){ const g=KT.palms; if(!g) return; const p=KT.cam.position, far=Math.min(5200,1800+p.y*2.2);
+  g.children.forEach(im=>{ const c=im.userData.c; im.visible=Math.hypot(c[0]-p.x,c[1]-p.z)<far; }); }
 // ---- Kota 3D walk mode: first person at street level, bump into walls, cross the Siak only on bridges
 const KT_WLIM={home:6000,lm:1800,rv:1500,di:0,rd:280}, KT_CELL=48;
 const ktPath=o=>{ let s='', q=o; while(q){ s+=' '+(q.name||''); q=q.parent; } return s; };
