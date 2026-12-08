@@ -236,6 +236,7 @@ textarea{font-family:'Special Elite',monospace;font-size:15px;width:100%;min-hei
 .qzTbl{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0 14px}
 .qzTbl td{border-bottom:1px solid #c9c0aa;padding:7px 4px}.qzTbl td:last-child{text-align:right;font-family:Anton,Impact,sans-serif;font-size:15px}
 .qzTbl tr.me td{background:#f3e7b8}
+.qzNext{margin:-2px 0 12px;padding:7px 10px;background:#fff8ea;border:2px dashed var(--ink);font-size:13px}
 .suzSign{margin:-4px 0 10px;padding:10px 14px 8px;background:#c8102e;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);color:#fff;text-align:center;transform:rotate(-1deg)}
 .suzSign span{display:block;font-family:Anton,Impact,sans-serif;font-size:40px;letter-spacing:4px;font-style:italic;line-height:1;text-shadow:3px 3px 0 #f5c400}
 .suzSign small{display:block;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#ffe9a8;margin-top:4px}
@@ -3689,6 +3690,13 @@ function weekKey(d=new Date()){
 const QZ_TWICE='2026-W50';
 function qzRound(d=new Date()){ const wk=weekKey(d), t=new Date(d.getTime()+7*3600*1000), day=(t.getUTCDay()+6)%7; return wk>=QZ_TWICE&&day>=3?wk+'-K':wk; }
 const qzThu=k=>k.endsWith('-K');
+// The subject rotation, kept identical to subjectFor() in api/quiz.mjs so the app can announce the next round's subject.
+const QZ_SUBJ=['Matematika','Fisika','Kimia','Biologi','Sejarah','Geografi','Ekonomi','Sosiologi','Bahasa Indonesia','Bahasa Inggris','PPKn'], QZ_SUBJ2=[...QZ_SUBJ,'Arab Melayu'], QZ_FIXED={'2026-W49':'Arab Melayu'};
+function qzShuffle(a,seed){ let s=seed||1; const r=()=>((s=Math.imul(s^(s>>>15),2246822507)+0x9e3779b9>>>0)/4294967296); for(let i=a.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function qzSubjectFor(round){ if(QZ_FIXED[round]) return QZ_FIXED[round]; const week=round.slice(0,8), thu=round.endsWith('-K'), [y,w]=week.split('-W').map(Number);
+  const order=qzShuffle([...(week<'2026-W49'?QZ_SUBJ:QZ_SUBJ2)],2004); return order[((y*53+w)+(thu?Math.floor(order.length/2):0))%order.length]; }
+// the round after the current one, and the Jakarta date it opens
+function qzNext(){ const now=qzRound(); for(let i=1;i<=7;i++){ const d=new Date(Date.now()+i*864e5), k=qzRound(d); if(k!==now){ const t=new Date(d.getTime()+7*3600*1000); return {key:k,subject:qzSubjectFor(k),day:qzThu(k)?'Kamis':'Senin',date:t.getUTCDate()+' '+BULAN[t.getUTCMonth()]}; } } return null; }
 function weekRange(k){
   const base=k.slice(0,8), [y,w]=base.split('-W').map(Number), jan4=Date.UTC(y,0,4), mon=jan4-((new Date(jan4).getUTCDay()+6)%7)*864e5+(w-1)*7*864e5;
   const f=t=>{ const d=new Date(t); return d.getUTCDate()+' '+BULAN[d.getUTCMonth()]; };
@@ -3700,7 +3708,8 @@ const QZ_URL='https://bandiecoot.vercel.app/#kuis', QZ_SHORT='bandiecoot.vercel.
 // the weekly ranking board as plain WhatsApp text, with the short link under it
 function qzBoardText(wk){ const Q=S.quiz[wk], b=qzBoard(wk), mm=qzMandan(b);
   const rows=b.map((x,i)=>`${i===0?'👑':(i+1)+'.'} ${x.name} ${x.right}/10 · ${x.pts}${x.right===10?' 🏅':''}${mm(x)?' 🤝':''}`);
-  return `📚 Papan nilai · ${Q.subject}\n${rows.length?rows.join('\n'):'Belum ada yang ngerjain'}\n${QZ_SHORT}`; }
+  const nx=qzNext();
+  return `📚 Papan nilai · ${Q.subject}\n${rows.length?rows.join('\n'):'Belum ada yang ngerjain'}${nx?`\n📖 Berikutnya (${nx.day} ${nx.date}): ${nx.subject}`:''}\n${QZ_SHORT}`; }
 // WhatsApp share: wa.me opens the app on phones and WhatsApp Web on a computer, with the text ready to send
 const qzWaBtn=(text,label)=>`<a class="btnlike waBtn" href="https://wa.me/?text=${encodeURIComponent(text)}" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.7-4.9A8.5 8.5 0 1 1 8 19.6z"/><path d="M9 9.5c.3 2 2.2 4 4.5 4.6l1-1.2 2 .9c-.2 1.3-1.4 2-2.6 1.8C10.6 15 8.3 12.7 7.8 9.9c-.2-1.2.5-2.3 1.8-2.6l.9 2z"/></svg>${esc(label)}</a>`;
 const qzId=(wk,n)=>`${wk}~${n}`;
@@ -3719,6 +3728,7 @@ function renderKuis(){
   if(QZ.review) return renderQzReview(QZ.review);
   let h=`<div class="qzHead"><div><div class="hint" style="margin:0">Pelajaran ronde ini</div><div class="qzSubj">${Q?esc(Q.subject):'???'}</div></div>
     <div class="qzWeek">Ronde ${qzThu(wk)?'Kamis':'Senin'} · Mg ${+wk.slice(6,8)}<br>${weekRange(wk)}<br>Ganti ${qzThu(wk)?'Senin':'Kamis'} 00:00 WIB</div></div>`;
+  { const nx=qzNext(); if(nx) h+=`<div class="qzNext">📖 Ronde berikutnya, ${nx.day} ${nx.date}: <b>${esc(nx.subject)}</b>. Siap-siap belajar.</div>`; }
   if(!Q){
     h+=CLOUD?`<p>Soal ronde ini belum dibagi. Yang pertama buka, Claude yang bikin soalnya (sekitar setengah menit).</p><button class="big" id="qzOpen" ${QZ.busy?'disabled':''}>${QZ.busy?'Pak guru lagi nulis soal…':'Bagi soal ronde ini'}</button>`
       :`<p class="hint">Kuis butuh online (masuk dulu).</p>`;
