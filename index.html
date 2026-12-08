@@ -759,8 +759,8 @@ body.ktNoScroll{overflow:hidden}
   <section id="tabKuis" hidden>
     <div class="panel">
       <span class="tape corner">Ulangan harian</span>
-      <h2>Kuis Mingguan</h2>
-      <p class="sub">Tiap Senin pelajaran baru, diacak. 10 soal, 20 detik per soal, satu kali coba. Nyontek? Kita udah 40-an.</p>
+      <h2>Kuis Senin &amp; Kamis</h2>
+      <p class="sub">Tiap Senin dan Kamis pelajaran baru, diacak. 10 soal, 20 detik per soal, satu kali coba. Nyontek? Kita udah 40-an.</p>
       <div id="kuisBox"></div>
     </div>
   </section>
@@ -768,7 +768,7 @@ body.ktNoScroll{overflow:hidden}
   <section id="tabSuzuya" hidden>
     <div class="panel">
       <div class="suzSign"><span>SUZUYA</span><small>toserba · lantai 1 sampai 3</small></div>
-      <p class="sub">Isi kamar kau di sini. Uangnya dari Kuis Mingguan: tiap poin kuis jadi Rp 100. Nggak ikut kuis, nggak bisa belanja.</p>
+      <p class="sub">Isi kamar kau di sini. Uangnya dari Kuis Senin &amp; Kamis: tiap poin kuis jadi Rp 100. Nggak ikut kuis, nggak bisa belanja.</p>
       <div id="suzBox"></div>
     </div>
   </section>
@@ -3685,10 +3685,15 @@ function weekKey(d=new Date()){
   const w=1+Math.round(((t-jan4)/864e5-3+((jan4.getUTCDay()+6)%7))/7);
   return `${y}-W${String(w).padStart(2,'0')}`;
 }
+// From week 50 of 2026 there are two rounds a week: Monday (key 2026-W50, Mon–Wed) and Thursday (2026-W50-K, Thu–Sun).
+const QZ_TWICE='2026-W50';
+function qzRound(d=new Date()){ const wk=weekKey(d), t=new Date(d.getTime()+7*3600*1000), day=(t.getUTCDay()+6)%7; return wk>=QZ_TWICE&&day>=3?wk+'-K':wk; }
+const qzThu=k=>k.endsWith('-K');
 function weekRange(k){
-  const [y,w]=k.split('-W').map(Number), jan4=Date.UTC(y,0,4), mon=jan4-((new Date(jan4).getUTCDay()+6)%7)*864e5+(w-1)*7*864e5;
+  const base=k.slice(0,8), [y,w]=base.split('-W').map(Number), jan4=Date.UTC(y,0,4), mon=jan4-((new Date(jan4).getUTCDay()+6)%7)*864e5+(w-1)*7*864e5;
   const f=t=>{ const d=new Date(t); return d.getUTCDate()+' '+BULAN[d.getUTCMonth()]; };
-  return `${f(mon)} – ${f(mon+6*864e5)}`;
+  if(qzThu(k)) return `${f(mon+3*864e5)} – ${f(mon+6*864e5)}`;
+  return base>=QZ_TWICE?`${f(mon)} – ${f(mon+2*864e5)}`:`${f(mon)} – ${f(mon+6*864e5)}`;
 }
 const qzName=()=>ME&&ME.name||'Aku';
 const QZ_URL='https://bandiecoot.vercel.app/#kuis', QZ_SHORT='bandiecoot.vercel.app/#kuis';
@@ -3709,13 +3714,13 @@ function qzBoard(wk){
 const QZ={play:null,shown:false,raf:0,timeout:0,busy:false,review:null,msg:''};
 function qzMandan(b){ const c={}; b.forEach(x=>c[x.right]=(c[x.right]||0)+1); return x=>c[x.right]>1; }
 function renderKuis(){
-  const box=$('#kuisBox'), wk=weekKey(), Q=S.quiz[wk], me=qzName(), mine=S.qres[qzId(wk,me)];
+  const box=$('#kuisBox'), wk=qzRound(), Q=S.quiz[wk], me=qzName(), mine=S.qres[qzId(wk,me)];
   if(QZ.play) return renderQzPlay();
   if(QZ.review) return renderQzReview(QZ.review);
-  let h=`<div class="qzHead"><div><div class="hint" style="margin:0">Pelajaran minggu ini</div><div class="qzSubj">${Q?esc(Q.subject):'???'}</div></div>
-    <div class="qzWeek">Minggu ${+wk.split('-W')[1]}<br>${weekRange(wk)}<br>Ganti Senin 00:00 WIB</div></div>`;
+  let h=`<div class="qzHead"><div><div class="hint" style="margin:0">Pelajaran ronde ini</div><div class="qzSubj">${Q?esc(Q.subject):'???'}</div></div>
+    <div class="qzWeek">Ronde ${qzThu(wk)?'Kamis':'Senin'} · Mg ${+wk.slice(6,8)}<br>${weekRange(wk)}<br>Ganti ${qzThu(wk)?'Senin':'Kamis'} 00:00 WIB</div></div>`;
   if(!Q){
-    h+=CLOUD?`<p>Soal minggu ini belum dibagi. Yang pertama buka, Claude yang bikin soalnya (sekitar setengah menit).</p><button class="big" id="qzOpen" ${QZ.busy?'disabled':''}>${QZ.busy?'Pak guru lagi nulis soal…':'Bagi soal minggu ini'}</button>`
+    h+=CLOUD?`<p>Soal ronde ini belum dibagi. Yang pertama buka, Claude yang bikin soalnya (sekitar setengah menit).</p><button class="big" id="qzOpen" ${QZ.busy?'disabled':''}>${QZ.busy?'Pak guru lagi nulis soal…':'Bagi soal ronde ini'}</button>`
       :`<p class="hint">Kuis butuh online (masuk dulu).</p>`;
   } else if(!mine||!mine.done){
     const n=mine?mine.ans.length:0;
@@ -3725,12 +3730,12 @@ function renderKuis(){
     const r=qzRight(mine,Q), p=qzPts(mine,Q);
     h+=`<div style="display:flex;align-items:center;gap:14px;margin:4px 0 6px"><div class="qzBig">${r}/10</div><div><b>${p} poin</b><br><span class="hint" style="margin:0">${['Remedial dulu ya.','Remedial dulu ya.','Remedial dulu ya.','Masih bisa dikatrol.','Lumayan, naik kelas.','Lumayan, naik kelas.','Lumayan, naik kelas.','Ranking 10 besar.','Juara kelas!','Juara umum!','Juara umum!'][r]}</span></div></div>
       ${(()=>{ const twins=qzBoard(wk).filter(x=>x.right===r&&x.name!==me).map(x=>x.name); return twins.length?`<div class="akakBig" style="background:linear-gradient(135deg,#9ff0e0,#3cb8a0);font-size:18px">🤝 MANDAN AWARD 🤝<div style="font-family:inherit;font-size:12px;font-weight:400">Skornya sama-sama ${r}/10 dengan ${twins.map(esc).join(', ')}.</div></div>`:''; })()}
-      <p class="hint" style="margin:0 0 8px">💰 ${(()=>{ const e=suzEarn(me).find(x=>x.wk===wk); return e?`+${suzRp(e.c)} masuk saldo Suzuya${wk===weekKey()?' (bonus juara dihitung Senin)':''}.`:''; })()}</p>
-      ${r===10?'<div class="akakBig">🏅 AKAK AWARD 🏅<div style="font-family:inherit;font-size:12px;font-weight:400">Sempurna 10/10. Kau akaklah minggu ini.</div></div>':''}
+      <p class="hint" style="margin:0 0 8px">💰 ${(()=>{ const e=suzEarn(me).find(x=>x.wk===wk); return e?`+${suzRp(e.c)} masuk saldo Suzuya${wk===qzRound()?' (bonus juara masuk setelah ronde selesai)':''}.`:''; })()}</p>
+      ${r===10?'<div class="akakBig">🏅 AKAK AWARD 🏅<div style="font-family:inherit;font-size:12px;font-weight:400">Sempurna 10/10. Kau akaklah ronde ini.</div></div>':''}
       <div class="row" style="gap:8px;flex-wrap:wrap"><button class="small" id="qzMyRev">Lihat pembahasan</button>${qzWaBtn(qzBoardText(wk),'Pamer skor ke WA')}</div>`;
   }
   const board=qzBoard(wk), played=new Set(board.map(b=>b.name)), isMandan=qzMandan(board);
-  h+=`<div class="qzH3">Papan nilai minggu ini</div><table class="qzTbl">${board.map((b,i)=>`<tr class="${b.name===me?'me':''}"><td>${i===0?'👑':i+1+'.'} ${esc(b.name)}${b.right===10?'<span class="akak">🏅 AKAK AWARD</span>':''}${isMandan(b)?'<span class="akak mandan">🤝 MANDAN</span>':''}</td><td>${b.right}/10</td><td>${b.pts}</td></tr>`).join('')}
+  h+=`<div class="qzH3">Papan nilai ronde ini</div><table class="qzTbl">${board.map((b,i)=>`<tr class="${b.name===me?'me':''}"><td>${i===0?'👑':i+1+'.'} ${esc(b.name)}${b.right===10?'<span class="akak">🏅 AKAK AWARD</span>':''}${isMandan(b)?'<span class="akak mandan">🤝 MANDAN</span>':''}</td><td>${b.right}/10</td><td>${b.pts}</td></tr>`).join('')}
     ${BAND.filter(n=>!played.has(n)).map(n=>`<tr class="${n===me?'me':''}"><td class="no" colspan="2">${esc(n)}: ${Object.values(S.qres).some(r=>r.week===wk&&r.name===n)?'lagi ngerjain…':'belum ngerjain'}</td><td class="no">–</td></tr>`).join('')}</table>`;
   const weeks=Object.keys(S.quiz).sort().reverse(), past=weeks.filter(k=>k<wk);
   const tot={}; BAND.forEach(n=>tot[n]={pts:0,wins:0,n:0,akak:0,mandan:0});
@@ -3760,7 +3765,7 @@ async function qzFetch(){
   QZ.busy=false; renderKuis();
 }
 function qzStart(){
-  const wk=weekKey(), Q=S.quiz[wk]; if(!Q) return;
+  const wk=qzRound(), Q=S.quiz[wk]; if(!Q) return;
   const id=qzId(wk,qzName());
   if(!S.qres[id]){ S.qres[id]={week:wk,name:qzName(),ans:[],done:false,at:new Date().toISOString()}; save(); }
   if(S.qres[id].done) return;
@@ -3809,7 +3814,7 @@ $('#kuisBox').addEventListener('click',e=>{
   else if(t.id==='qzStart') qzStart();
   else if(t.dataset.qch!=null) qzPick(+t.dataset.qch);
   else if(t.id==='qzNext'){ QZ.play.i++; renderQzPlay(); window.scrollTo({top:$('#tabKuis').offsetTop-70}); }
-  else if(t.id==='qzMyRev'){ QZ.review=weekKey(); renderKuis(); }
+  else if(t.id==='qzMyRev'){ QZ.review=qzRound(); renderKuis(); }
   else if(t.dataset.qrev){ QZ.review=t.dataset.qrev; renderKuis(); window.scrollTo({top:0}); }
   else if(t.id==='qzBack'){ QZ.review=null; renderKuis(); }
 });
@@ -4912,7 +4917,7 @@ const SUZ_DEPT=[['Mebel',['kasur','meja','kursi','lemari','rakbuku','karpet']],[
   ['Pernak-pernik',['tanaman','bola','globe','boneka','topi','sepatu','skate','kerucut','majalah','kardus','kaleng','pizza']]];
 const SUZ={dept:0,confirm:null,msg:'',img:null,busy:false};
 const suzRp=v=>'Rp '+Math.round(v*100).toLocaleString('id-ID');
-function suzEarn(name){ const now=weekKey(), out=[];
+function suzEarn(name){ const now=qzRound(), out=[];
   Object.keys(S.quiz).filter(k=>k>=SUZ_START).sort().forEach(k=>{ const b=qzBoard(k), x=b.find(y=>y.name===name); if(!x) return; const mm=qzMandan(b);
     const akak=x.right===10, juara=k<now&&b[0]&&b[0].name===name, mandan=mm(x);
     out.push({wk:k,subj:S.quiz[k].subject,pts:x.pts,akak,juara,mandan,c:x.pts+(akak?SUZ_BONUS.akak:0)+(juara?SUZ_BONUS.juara:0)+(mandan?SUZ_BONUS.mandan:0)}); });
@@ -4927,7 +4932,7 @@ function renderSuzuya(){
   const saldo=suzSaldo(me), room=kmRoom(me), own=suzOwned(room), earn=suzEarn(me);
   let h=`<div class="suzWal"><div style="flex:1"><div class="hint" style="margin:0">Saldo kau</div><b>${suzRp(saldo)}</b></div><button class="small" data-suzgo="kamar">Ke kamarku</button></div>`;
   if(SUZ.msg) h+=`<div class="suzMsg">${SUZ.msg}</div>`;
-  h+=`<details style="margin:0 0 12px"><summary class="hint" style="cursor:pointer">Dari mana uangnya?</summary><p class="hint" style="margin:6px 0">Tiap poin kuis = Rp 100. Bonus: Akak Award ${suzRp(SUZ_BONUS.akak)}, juara minggu ${suzRp(SUZ_BONUS.juara)} (masuk setelah minggunya selesai), Mandan Award ${suzRp(SUZ_BONUS.mandan)}.</p>
+  h+=`<details style="margin:0 0 12px"><summary class="hint" style="cursor:pointer">Dari mana uangnya?</summary><p class="hint" style="margin:6px 0">Tiap poin kuis = Rp 100. Bonus: Akak Award ${suzRp(SUZ_BONUS.akak)}, juara ronde ${suzRp(SUZ_BONUS.juara)} (masuk setelah rondenya selesai), Mandan Award ${suzRp(SUZ_BONUS.mandan)}.</p>
     <table class="qzTbl">${earn.length?earn.slice().reverse().map(e=>`<tr><td>${weekRange(e.wk)}<br><b>${esc(e.subj)}</b> ${e.akak?'🏅':''}${e.juara?'👑':''}${e.mandan?'🤝':''}</td><td>${suzRp(e.c)}</td></tr>`).join(''):'<tr><td class="no">Belum ada pemasukan. Kerjain kuis minggu ini dulu.</td></tr>'}
     ${suzSpent(me)?`<tr><td>Belanja</td><td>−${suzRp(suzSpent(me))}</td></tr>`:''}</table></details>`;
   h+=`<div class="tmChips" style="margin:0 0 4px">${SUZ_DEPT.map(([d],i)=>`<button class="small ${SUZ.dept===i?'sel':''}" data-suzd="${i}">${d}</button>`).join('')}</div>`;

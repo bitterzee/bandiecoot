@@ -1,6 +1,7 @@
-// Kuis Mingguan: one 10-question quiz per week on a random SMA subject, the same for all 7.
-// The first person to open the week's quiz makes Claude write it; it is stored in items
-// (coll 'quiz', id = week key like 2026-W47) and everyone after that gets the stored copy.
+// Kuis: a 10-question quiz on a random SMA subject, the same for all 7. Until week 49 of 2026 there was one
+// per week; from week 50 there are two rounds a week, Monday (id 2026-W50, Mon–Wed) and Thursday (id 2026-W50-K, Thu–Sun).
+// The first person to open a round makes Claude write it; it is stored in items (coll 'quiz', id = round key)
+// and everyone after that gets the stored copy.
 //
 // POST { week } with the person's Supabase session as Bearer token → { quiz }
 // Needs ANTHROPIC_API_KEY. Optional: QUIZ_MODEL.
@@ -22,17 +23,26 @@ export function weekKey(d = new Date()) {
   return `${y}-W${String(w).padStart(2, '0')}`;
 }
 
+export const TWICE_FROM = '2026-W50';
+/** The current round in Jakarta time: 2026-W50 on Mon–Wed, 2026-W50-K on Thu–Sun (from TWICE_FROM on). */
+export function roundKey(d = new Date()) {
+  const wk = weekKey(d), day = (new Date(d.getTime() + 7 * 3600 * 1000).getUTCDay() + 6) % 7;
+  return wk >= TWICE_FROM && day >= 3 ? `${wk}-K` : wk;
+}
+
 /** Looks random, same for everyone that week, and goes through every subject before any repeats. */
 // Arab Melayu (Jawi, muatan lokal Riau) joins the mix: first in week 49 of 2026, then in the rotation.
 // Weeks before that keep the original 11-subject cycle, so past quizzes keep their subjects.
 export const SUBJECTS_2 = [...SUBJECTS, 'Arab Melayu'];
 const FIXED = { '2026-W49': 'Arab Melayu' };
-export function subjectFor(week) {
-  if (FIXED[week]) return FIXED[week];
+export function subjectFor(round) {
+  if (FIXED[round]) return FIXED[round];
+  const week = round.slice(0, 8), thu = round.endsWith('-K');
   const [y, w] = week.split('-W').map(Number);
   const list = week < '2026-W49' ? SUBJECTS : SUBJECTS_2;
   const order = shuffle([...list], 2004);
-  return order[(y * 53 + w) % order.length];
+  // the Thursday round sits half the cycle away, so it never repeats Monday's subject
+  return order[((y * 53 + w) + (thu ? Math.floor(order.length / 2) : 0)) % order.length];
 }
 
 function shuffle(a, seed) {
@@ -116,7 +126,7 @@ export default async function handler(req, res) {
   const who = await fetch(`${SB}/rest/v1/rpc/whoami`, { method: 'POST', headers: H, body: '{}' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   if (!who?.member) return res.status(403).json({ error: 'Cuma buat 7 orang Bandiecoot.' });
 
-  const week = weekKey();
+  const week = roundKey();
   const have = await stored(H, week);
   if (have) return res.status(200).json({ quiz: have });
   if (!process.env.ANTHROPIC_API_KEY) return res.status(503).json({ error: 'Kuis belum bisa dibuat: ANTHROPIC_API_KEY belum diisi di Vercel.' });
@@ -137,7 +147,7 @@ export default async function handler(req, res) {
           body: JSON.stringify({
             model, max_tokens: 3500, system: system(subject),
             tools: [TOOL], tool_choice: { type: 'tool', name: TOOL.name },
-            messages: [{ role: 'user', content: `Quiz for week ${week}. Subject: ${subject}.` }],
+            messages: [{ role: 'user', content: `Quiz for round ${week}. Subject: ${subject}.` }],
           }),
         });
         if (!r.ok) { why = `Claude ${r.status} (${model}): ${(await r.text()).slice(0, 160)}`; console.error('quiz', why); continue; }
