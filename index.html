@@ -4940,7 +4940,7 @@ function renderSuzuya(){
   const me=kmMe(), box=$('#suzBox'); if(!box) return;
   if(!ME){ box.innerHTML='<p class="hint">Masuk dulu buat belanja.</p>'; return; }
   const saldo=suzSaldo(me), room=kmRoom(me), own=suzOwned(room), earn=suzEarn(me);
-  let h=`<div class="suzWal"><div style="flex:1"><div class="hint" style="margin:0">Saldo kau</div><b>${suzRp(saldo)}</b></div><button class="small" data-suzgo="kamar">Ke kamarku</button></div>`;
+  let h=`<div class="suzWal"><div style="flex:1"><div class="hint" style="margin:0">Saldo kau</div><b>${suzRp(saldo)}</b></div><button class="small" data-suzgo="kamar">Ke kamar kau</button></div>`;
   if(SUZ.msg) h+=`<div class="suzMsg">${SUZ.msg}</div>`;
   h+=`<details style="margin:0 0 12px"><summary class="hint" style="cursor:pointer">Dari mana uangnya?</summary><p class="hint" style="margin:6px 0">Tiap poin kuis = Rp 100. Bonus: Akak Award ${suzRp(SUZ_BONUS.akak)}, juara ronde ${suzRp(SUZ_BONUS.juara)} (masuk setelah rondenya selesai), Mandan Award ${suzRp(SUZ_BONUS.mandan)}.</p>
     <table class="qzTbl">${earn.length?earn.slice().reverse().map(e=>`<tr><td>${weekRange(e.wk)}<br><b>${esc(e.subj)}</b> ${e.akak?'🏅':''}${e.juara?'👑':''}${e.mandan?'🤝':''}</td><td>${suzRp(e.c)}</td></tr>`).join(''):'<tr><td class="no">Belum ada pemasukan. Kerjain kuis minggu ini dulu.</td></tr>'}
@@ -4991,7 +4991,7 @@ async function suzThumbs(){
 }
 function renderKamar(){
   const me=kmMe(); KM.who=KM.who||me; const n=KM.who, mine=n===me, room=kmRoom(n), r=S.rooms[n];
-  $('#kmWho').innerHTML=BAND.concat(BAND.includes(me)?[]:[me]).map(x=>`<button class="small ${x===n?'sel':''}" data-kw="${esc(x)}">${esc(x===me?'Kamarku':x)}</button>`).join('');
+  $('#kmWho').innerHTML=BAND.concat(BAND.includes(me)?[]:[me]).map(x=>`<button class="small ${x===n?'sel':''}" data-kw="${esc(x)}">${esc(x===me?'Kamar kau':x)}</button>`).join('');
   $('#kmTitle').textContent=mine?'Kamar kau':`Kamar ${n}`;
   const cap=$('#kmCap'); if(cap) cap.textContent=`Kamar ${n} · 2002`; // the 2D painter only runs until 3D is ready, so the caption is set here
   $('#kmNote').textContent=mine?(KM.pick?`Ketuk ruangan buat taruh ${KM_ITEMS[KM.pick].name.toLowerCase()}.`:KM.sel!=null?'Ketuk tempat lain buat mindahin, atau pakai tombol di bawah.':'Pilih barang di bawah, lalu ketuk lantai atau dinding. Ketuk barang buat geser atau putar.')
