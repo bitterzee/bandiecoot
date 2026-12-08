@@ -236,6 +236,11 @@ textarea{font-family:'Special Elite',monospace;font-size:15px;width:100%;min-hei
 .qzTbl{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0 14px}
 .qzTbl td{border-bottom:1px solid #c9c0aa;padding:7px 4px}.qzTbl td:last-child{text-align:right;font-family:Anton,Impact,sans-serif;font-size:15px}
 .qzTbl tr.me td{background:#f3e7b8}
+.klYard{border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);background:#8f6534;touch-action:none;max-width:420px;margin:0 auto}
+.klYard canvas{display:block;width:100%;height:auto;touch-action:none}
+.klStat{display:flex;gap:8px;margin:10px 0 4px}.klStat span{flex:1;background:#fff8ea;border:2px solid var(--ink);padding:4px 8px;font-size:11px;color:#555}
+.klStat b{display:block;font-family:Anton,Impact,sans-serif;font-size:20px;color:var(--ink);font-weight:400;letter-spacing:1px}
+.klMsg{min-height:20px;font-weight:700;margin:4px 0}
 .qzNext{margin:-2px 0 12px;padding:7px 10px;background:#fff8ea;border:2px dashed var(--ink);font-size:13px}
 .suzSign{margin:-4px 0 10px;padding:10px 14px 8px;background:#c8102e;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);color:#fff;text-align:center;transform:rotate(-1deg)}
 .suzSign span{display:block;font-family:Anton,Impact,sans-serif;font-size:40px;letter-spacing:4px;font-style:italic;line-height:1;text-shadow:3px 3px 0 #f5c400}
@@ -444,7 +449,7 @@ nav.tabs .gnav{display:flex;gap:6px}
 nav.tabs .gnav button{flex:1;font-size:16px;padding:10px 4px;letter-spacing:.8px;position:relative}
 nav.tabs .snav{display:flex;gap:6px;margin-top:8px}
 nav.tabs .snav[hidden]{display:none}
-nav.tabs .snav button{flex:1;font-family:'Space Mono',monospace;text-transform:none;letter-spacing:0;font-size:13px;padding:6px 4px;border-width:1px;border-color:#5a564d;color:var(--paper);position:relative}
+nav.tabs .snav button{flex:1 1 auto;min-width:0;font-family:'Space Mono',monospace;text-transform:none;letter-spacing:0;font-size:clamp(10px,2.9vw,13px);padding:6px 2px;border-width:1px;border-color:#5a564d;color:var(--paper);position:relative}
 nav.tabs .snav button.sel{background:var(--paper);color:#111;border-color:var(--paper);box-shadow:2px 2px 0 var(--navy);font-weight:700}
 .nbadge{position:absolute;top:-7px;right:-4px;background:#e2402b;color:#fff;font-family:Anton,Impact,sans-serif;font-size:11px;line-height:1;padding:3px 5px;border-radius:9px;border:2px solid var(--bg);letter-spacing:0}
 /* Cito Bongak-bongak */
@@ -621,6 +626,7 @@ body.ktNoScroll{overflow:hidden}
       <button id="tabRelayBtn">Studio</button>
       <button id="tabKuisBtn">Kuis</button>
       <button id="tabTamiyaBtn">Tamiya</button>
+      <button id="tabKelerengBtn">Kelereng</button>
       <button id="tabKamarBtn">Kamar</button>
       <button id="tabSuzuyaBtn">Suzuya</button>
     </div>
@@ -812,6 +818,18 @@ body.ktNoScroll{overflow:hidden}
         <div class="kmPalette" id="kmPalette"></div>
         <div id="kmLook" style="margin-top:12px"></div>
       </div>
+    </div>
+  </section>
+
+  <section id="tabKelereng" hidden>
+    <div class="panel">
+      <span class="tape corner">main kotak · belakang sekolah</span>
+      <h2>Kelereng</h2>
+      <p class="sub">Tarik gacoan ke belakang, lepas buat nyentil. Kelereng yang keluar kotak jadi punya kau. Gacoan berhenti di dalam kotak? Mati.</p>
+      <div class="hint" id="klMode" style="margin:0 0 6px"></div>
+      <div class="klYard"><canvas id="klCv" width="720" height="1040"></canvas></div>
+      <div id="klInfo"></div>
+      <div id="klBoard"></div>
     </div>
   </section>
 
@@ -3284,6 +3302,7 @@ const COLLS={
   quiz:{get:()=>S.quiz||{}, set:m=>{ S.quiz=m; }},
   quizres:{get:()=>S.qres||{}, set:m=>{ S.qres=m; }},
   tamiya:{get:()=>S.tamiya||{}, set:m=>{ S.tamiya=m; }},
+  kelereng:{get:()=>S.kelereng||{}, set:m=>{ S.kelereng=m; }},
   room:{get:()=>S.rooms||{}, set:m=>{ S.rooms=m; }},
   track:{get:()=>S.tracks||{}, set:m=>{ S.tracks=m; }},
   placepic:{get:()=>S.ppics||{}, set:m=>{ S.ppics=m; }},
@@ -3346,6 +3365,7 @@ async function refreshAfterRemote(){
   if(t==='kereta'&&cs.has('bike')&&document.activeElement!==$('#bkPrompt')) renderKereta();
   if(t==='kamar'&&cs.has('room')&&(KM.who&&KM.who!==kmMe()||KM.sel==null)) renderKamar();
   if(t==='suzuya'&&(cs.has('room')||cs.has('quizres')||cs.has('quiz'))) renderSuzuya();
+  if(t==='kelereng'&&cs.has('kelereng')) renderKelerengBoard();
   if(t==='tamiya'&&cs.has('tamiya')&&!TAM.running&&document.activeElement!==$('#tmNick')) renderTamiya();
   if(t==='kuis'&&(cs.has('quiz')||cs.has('quizres'))&&!QZ.play) renderKuis();
   if(cs.has('chat')){ if(t==='cito') renderCito(); else chatBadge(); }
@@ -4917,6 +4937,130 @@ $('#rkFile').onchange=async e=>{
     msg.textContent='Masuk kaset. 🎶'; $('#rkTitle').value='';
   }catch(err){ msg.textContent=err.message||'Upload gagal.'; }
 };
+// ===== KELERENG: main kotak in the dirt behind the school =====
+// Everyone gets the same layout each day and 5 shots. Drag back from the gacoan and let go to "nyentil".
+// Marbles that end up outside the box are yours. If the gacoan stops inside the box it's "mati" and the turn is over.
+if(!S.kelereng) S.kelereng={};
+const KL={W:360,H:520,box:{x:105,y:150,s:150},line:420,mode:'harian',st:null,raf:0,drag:null,ac:null,msg:''};
+const klDay=(d=new Date())=>{ const t=new Date(d.getTime()+7*3600*1000); return t.toISOString().slice(0,10); };
+const klId=(day,n)=>`${day}~${n}`;
+function klRand(seed){ let s=seed>>>0||1; return ()=>((s=Math.imul(s^(s>>>15),2246822507)+0x9e3779b9>>>0)/4294967296); }
+const KL_COLS=[['#2f9e9a','#bff4ff'],['#d23b2b','#ffd0c4'],['#e2c44c','#fff6c8'],['#2f5fa8','#c8dcff'],['#2f8f45','#d0ffd8'],['#8a4fb3','#f0d8ff'],['#e08a2e','#ffe4c4'],['#f4f0e2','#9fc4e8']];
+function klLayout(day){ // the day's marbles inside the box: a plus, a diamond, a ring or a loose pile
+  const r=klRand([...day].reduce((h,c)=>h*31+c.charCodeAt(0),7)), B=KL.box, cx=B.x+B.s/2, cy=B.y+B.s/2, out=[], kind=Math.floor(r()*4);
+  const add=(x,y)=>out.push({x:x+(r()-.5)*3,y:y+(r()-.5)*3,vx:0,vy:0,r:8,c:KL_COLS[out.length%KL_COLS.length],won:false,rot:r()*6});
+  if(kind===0){ add(cx,cy); for(let k=1;k<=3;k++){ add(cx+k*20,cy); add(cx-k*20,cy); add(cx,cy+k*20); add(cx,cy-k*20); } }
+  else if(kind===1){ for(let i=-3;i<=3;i++) for(let j=-3;j<=3;j++) if(Math.abs(i)+Math.abs(j)===3||(i===0&&j===0)) add(cx+i*19,cy+j*19); }
+  else if(kind===2){ add(cx,cy); for(let k=0;k<12;k++){ const a=k/12*Math.PI*2; add(cx+Math.cos(a)*48,cy+Math.sin(a)*48); } }
+  else { for(let k=0;k<13;k++){ let x,y,ok=false,tries=0; while(!ok&&tries++<60){ x=B.x+22+r()*(B.s-44); y=B.y+22+r()*(B.s-44); ok=out.every(m=>Math.hypot(m.x-x,m.y-y)>19); } add(x,y); } }
+  return out;
+}
+function klNew(mode){
+  const day=klDay();
+  KL.mode=mode; KL.msg='';
+  KL.st={day,mode,shots:5,won:0,marbles:klLayout(day),g:{x:KL.W/2,y:KL.line,vx:0,vy:0,r:10.5,c:['#1d1d1d','#ff4fa0'],rot:0},phase:'place',moving:false,log:[],over:false,dead:false,trail:[]};
+}
+const klInBox=m=>{ const B=KL.box; return m.x>B.x&&m.x<B.x+B.s&&m.y>B.y&&m.y<B.y+B.s; };
+function klSound(v){ try{ KL.ac=KL.ac||new (window.AudioContext||window.webkitAudioContext)(); const a=KL.ac, o=a.createOscillator(), g=a.createGain(); o.type='triangle'; o.frequency.value=1800+Math.random()*900; g.gain.setValueAtTime(Math.min(.25,v*.05),a.currentTime); g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.06); o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime+.07); }catch(e){} }
+function klStep(){
+  const st=KL.st; if(!st||!st.moving) return;
+  const all=[st.g,...st.marbles.filter(m=>!m.won)], SUB=4;
+  for(let s=0;s<SUB;s++){
+    all.forEach(m=>{ m.x+=m.vx/SUB; m.y+=m.vy/SUB; m.rot+=Math.hypot(m.vx,m.vy)/SUB/m.r;
+      if(m.x<m.r){ m.x=m.r; m.vx=Math.abs(m.vx)*.4; } if(m.x>KL.W-m.r){ m.x=KL.W-m.r; m.vx=-Math.abs(m.vx)*.4; }
+      if(m.y<m.r){ m.y=m.r; m.vy=Math.abs(m.vy)*.4; } if(m.y>KL.H-m.r){ m.y=KL.H-m.r; m.vy=-Math.abs(m.vy)*.4; } });
+    for(let i=0;i<all.length;i++) for(let j=i+1;j<all.length;j++){ const a=all[i], b=all[j], dx=b.x-a.x, dy=b.y-a.y, d=Math.hypot(dx,dy), md=a.r+b.r;
+      if(d>0&&d<md){ const nx=dx/d, ny=dy/d, ov=(md-d)/2; a.x-=nx*ov; a.y-=ny*ov; b.x+=nx*ov; b.y+=ny*ov;
+        const ma=a.r*a.r, mb=b.r*b.r, rv=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny; if(rv<0){ const e=.92, jimp=-(1+e)*rv/(1/ma+1/mb); a.vx-=jimp*nx/ma; a.vy-=jimp*ny/ma; b.vx+=jimp*nx/mb; b.vy+=jimp*ny/mb; klSound(-rv); } } }
+  }
+  all.forEach(m=>{ const sp=Math.hypot(m.vx,m.vy); if(sp<.06){ m.vx=m.vy=0; return; } const f=Math.max(0,sp-.045)/sp*.988; m.vx*=f; m.vy*=f; }); // rolling friction on dirt
+  if(Math.hypot(st.g.vx,st.g.vy)>1.2) st.trail.push([st.g.x,st.g.y]); if(st.trail.length>18) st.trail.shift();
+  if(all.every(m=>!m.vx&&!m.vy)) klSettle();
+}
+function klSettle(){
+  const st=KL.st; st.moving=false; st.trail=[];
+  let got=0; st.marbles.forEach(m=>{ if(!m.won&&!klInBox(m)){ m.won=true; got++; } }); st.won+=got;
+  st.shots--; const dead=klInBox(st.g);
+  st.log.push(got); 
+  if(dead){ st.dead=true; KL.msg=`💀 Gacoan mati di dalam kotak! ${got?`(+${got} sempat keluar)`:''}`; }
+  else KL.msg=got?`🎯 +${got} kelereng!`:'Meleset.';
+  const left=st.marbles.filter(m=>!m.won).length;
+  if(dead||st.shots<=0||!left){ st.over=true; if(!left) KL.msg='🧹 Kotak bersih! Semua kelereng jadi punya kau.'; klFinish(); }
+  else st.phase='aim';
+  renderKelerengInfo();
+}
+function klFinish(){
+  const st=KL.st, me=ME&&ME.name; if(st.mode!=='harian'||!me) return;
+  const id=klId(st.day,me); if(S.kelereng[id]) return;
+  S.kelereng[id]={day:st.day,name:me,score:st.won,dead:st.dead,shots:st.log,at:new Date().toISOString()}; save();
+}
+function klDraw(){
+  const cv=$('#klCv'); if(!cv||!KL.st) return; const c=cv.getContext('2d'), st=KL.st, B=KL.box, k=cv.width/KL.W; c.setTransform(k,0,0,k,0,0);
+  if(!KL.bg){ const b=document.createElement('canvas'); b.width=KL.W*2; b.height=KL.H*2; const o=b.getContext('2d'); o.scale(2,2); const r=klRand(42); // dirt yard, drawn once
+    const g=o.createRadialGradient(KL.W/2,KL.H/2,40,KL.W/2,KL.H/2,KL.H*.75); g.addColorStop(0,'#c79a62'); g.addColorStop(1,'#8f6534'); o.fillStyle=g; o.fillRect(0,0,KL.W,KL.H);
+    for(let i=0;i<5000;i++){ o.fillStyle=`rgba(${r()<.5?'60,35,15':'235,205,160'},${.05+r()*.12})`; o.fillRect(r()*KL.W,r()*KL.H,1+r()*1.6,1+r()*1.6); }
+    for(let i=0;i<70;i++){ o.fillStyle=['#7a6a5a','#a89878','#5a4a3a','#d8c8a8'][i%4]; o.beginPath(); o.ellipse(r()*KL.W,r()*KL.H,1.5+r()*3,1+r()*2,r()*3,0,7); o.fill(); }
+    for(let i=0;i<9;i++){ const x=r()*KL.W, y=r()<.5?r()*90:KL.H-r()*70; o.save(); o.translate(x,y); o.rotate(r()*6); o.fillStyle=['#6b8f3a','#8a6a2a','#a8742a'][i%3]; o.beginPath(); o.ellipse(0,0,9,4,0,0,7); o.fill(); o.strokeStyle='rgba(0,0,0,.25)'; o.beginPath(); o.moveTo(-8,0); o.lineTo(8,0); o.stroke(); o.restore(); } // fallen leaves
+    o.fillStyle='rgba(40,60,20,.35)'; for(let i=0;i<90;i++){ const x=r()<.5?r()*18:KL.W-r()*18; o.fillRect(x,r()*KL.H,1.5,4+r()*5); } // grass at the edges
+    KL.bg=b; }
+  c.drawImage(KL.bg,0,0,KL.W,KL.H);
+  c.save(); c.strokeStyle='rgba(60,35,12,.75)'; c.lineWidth=3; c.setLineDash([]); c.beginPath(); // the box, scratched with a stick
+  const r2=klRand(9), wob=()=>(r2()-.5)*2.2; c.moveTo(B.x+wob(),B.y+wob()); c.lineTo(B.x+B.s+wob(),B.y+wob()); c.lineTo(B.x+B.s+wob(),B.y+B.s+wob()); c.lineTo(B.x+wob(),B.y+B.s+wob()); c.closePath(); c.stroke();
+  c.strokeStyle='rgba(255,235,200,.25)'; c.lineWidth=1; c.stroke();
+  c.strokeStyle='rgba(60,35,12,.65)'; c.lineWidth=2.5; c.beginPath(); c.moveTo(40,KL.line+14); for(let x=40;x<=KL.W-40;x+=20) c.lineTo(x,KL.line+14+(r2()-.5)*2); c.stroke(); // the shooting line
+  c.fillStyle='rgba(60,35,12,.6)'; c.font='11px "Special Elite",monospace'; c.textAlign='left'; c.fillText('garis',42,KL.line+30); c.restore();
+  if(st.trail.length>1){ c.strokeStyle='rgba(255,240,210,.35)'; c.lineWidth=4; c.lineCap='round'; c.beginPath(); st.trail.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y)); c.stroke(); }
+  const marble=(m,big)=>{ c.save(); c.translate(m.x,m.y);
+    c.fillStyle='rgba(40,20,5,.35)'; c.beginPath(); c.ellipse(2.5,3,m.r,m.r*.8,0,0,7); c.fill(); // shadow
+    const g=c.createRadialGradient(-m.r*.35,-m.r*.4,m.r*.1,0,0,m.r); g.addColorStop(0,'rgba(255,255,255,.95)'); g.addColorStop(.25,m.c[1]); g.addColorStop(1,m.c[0]); c.fillStyle=g; c.beginPath(); c.arc(0,0,m.r,0,7); c.fill();
+    c.save(); c.beginPath(); c.arc(0,0,m.r*.92,0,7); c.clip(); c.rotate(m.rot); c.fillStyle=big?'#ff4fa0':m.c[0]; c.globalAlpha=.75; // cat's-eye swirl
+    c.beginPath(); c.moveTo(-m.r,0); c.bezierCurveTo(-m.r*.3,-m.r*.7,m.r*.3,m.r*.7,m.r,0); c.bezierCurveTo(m.r*.3,m.r*.25,-m.r*.3,-m.r*.25,-m.r,0); c.fill(); c.restore();
+    c.fillStyle='rgba(255,255,255,.85)'; c.beginPath(); c.ellipse(-m.r*.35,-m.r*.4,m.r*.28,m.r*.18,-.6,0,7); c.fill();
+    c.strokeStyle='rgba(0,0,0,.35)'; c.lineWidth=.8; c.beginPath(); c.arc(0,0,m.r,0,7); c.stroke(); c.restore(); };
+  st.marbles.filter(m=>!m.won).forEach(m=>marble(m)); marble(st.g,true);
+  if(KL.drag&&!st.moving&&!st.over){ const g=st.g, dx=g.x-KL.drag.x, dy=g.y-KL.drag.y, d=Math.min(110,Math.hypot(dx,dy)), a=Math.atan2(dy,dx), p=d/110;
+    c.save(); c.setLineDash([4,6]); c.strokeStyle='rgba(255,255,240,.9)'; c.lineWidth=2; c.beginPath(); c.moveTo(g.x,g.y); c.lineTo(g.x+Math.cos(a)*(40+p*160),g.y+Math.sin(a)*(40+p*160)); c.stroke(); c.restore();
+    c.fillStyle='rgba(0,0,0,.35)'; c.fillRect(KL.W-26,KL.H-130,12,110); c.fillStyle=p>.8?'#ff4a3c':p>.45?'#f6d35a':'#7fd17f'; c.fillRect(KL.W-26,KL.H-20-110*p,12,110*p); // power meter
+    c.save(); c.translate(g.x-Math.cos(a)*(22+p*20),g.y-Math.sin(a)*(22+p*20)); c.rotate(a+Math.PI/2); c.fillStyle='#e8b98a'; c.strokeStyle='rgba(80,40,10,.6)'; c.lineWidth=1.2; // the flicking thumb
+    c.beginPath(); c.roundRect(-7,-4,14,26,7); c.fill(); c.stroke(); c.fillStyle='#f6dcc0'; c.beginPath(); c.roundRect(-5,-3,10,9,4); c.fill(); c.restore(); }
+  if(st.phase==='place'&&!st.moving){ c.fillStyle='rgba(255,250,230,.9)'; c.font='12px "Space Mono",monospace'; c.textAlign='center'; c.fillText('geser gacoan di garis, lalu tarik ke belakang',KL.W/2,KL.line+48); }
+}
+function klLoop(){ KL.raf=0; if(curTab()!=='kelereng'||document.hidden) return; klStep(); klDraw(); KL.raf=requestAnimationFrame(klLoop); }
+function klPt(e){ const cv=$('#klCv'), r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)/r.width*KL.W, y:(e.clientY-r.top)/r.height*KL.H}; }
+function klBind(){
+  const cv=$('#klCv'); if(cv.dataset.bound) return; cv.dataset.bound='1';
+  cv.addEventListener('pointerdown',e=>{ const st=KL.st; if(!st||st.moving||st.over) return; const p=klPt(e), g=st.g;
+    if(Math.hypot(p.x-g.x,p.y-g.y)<34){ KL.drag=p; cv.setPointerCapture(e.pointerId); e.preventDefault(); return; }
+    if(st.phase==='place'&&Math.abs(p.y-KL.line)<40){ g.x=Math.max(50,Math.min(KL.W-50,p.x)); } });
+  cv.addEventListener('pointermove',e=>{ if(KL.drag){ KL.drag=klPt(e); e.preventDefault(); } });
+  const up=e=>{ const st=KL.st; if(!KL.drag||!st) return; const g=st.g, dx=g.x-KL.drag.x, dy=g.y-KL.drag.y, d=Math.min(110,Math.hypot(dx,dy)); KL.drag=null;
+    if(d<10) return; const sp=2+d/110*15.5; g.vx=dx/Math.hypot(dx,dy)*sp; g.vy=dy/Math.hypot(dx,dy)*sp; st.moving=true; st.phase='shot'; KL.msg=''; klSound(3); renderKelerengInfo(); };
+  cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',()=>{ KL.drag=null; });
+}
+function renderKelerengInfo(){
+  const st=KL.st, box=$('#klInfo'); if(!box||!st) return;
+  box.innerHTML=`<div class="klStat"><span>Tembakan<b>${'●'.repeat(st.shots)}${'○'.repeat(Math.max(0,5-st.shots))}</b></span><span>Kelereng<b>${st.won}</b></span><span>Mode<b>${st.mode==='harian'?'Harian':'Latihan'}</b></span></div>
+    <div class="klMsg">${KL.msg||(st.over?'':st.phase==='place'?'Tembakan pertama dari garis.':'Lanjut dari tempat gacoan berhenti.')}</div>
+    ${st.over?`<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:6px">${st.mode==='harian'?`<b>Hasil hari ini: ${st.won} kelereng${st.dead?' (gacoan mati)':''}.</b>`:''}<button class="small" data-kl="latihan">Latihan lagi</button></div>`:''}`;
+  renderKelerengBoard();
+}
+function klBoard(day){ return Object.values(S.kelereng).filter(r=>r.day===day).sort((a,b)=>b.score-a.score||String(a.at).localeCompare(String(b.at))); }
+function renderKelerengBoard(){
+  const box=$('#klBoard'); if(!box) return; const day=klDay(), b=klBoard(day), me=ME&&ME.name;
+  const tot={}; Object.values(S.kelereng).forEach(r=>{ tot[r.name]=(tot[r.name]||0)+r.score; });
+  const txt=`🔮 Kelereng hari ini\n${b.length?b.map((r,i)=>`${i===0?'👑':(i+1)+'.'} ${r.name} ${r.score}${r.dead?' 💀':''}`).join('\n'):'Belum ada yang main'}\nbandiecoot.vercel.app/#kelereng`;
+  box.innerHTML=`<div class="qzH3">Papan kelereng hari ini</div><table class="qzTbl">${b.length?b.map((r,i)=>`<tr class="${r.name===me?'me':''}"><td>${i===0?'👑':i+1+'.'} ${esc(r.name)}${r.dead?' 💀':''}</td><td>${r.score} 🔮</td></tr>`).join(''):'<tr><td class="no">Belum ada yang main hari ini.</td></tr>'}</table>
+    <div class="row" style="margin:6px 0 10px">${qzWaBtn(txt,'Pamer ke WA')}</div>
+    <div class="qzH3">Kantong kelereng (total)</div><table class="qzTbl">${Object.entries(tot).sort((a,b)=>b[1]-a[1]).map(([n,t],i)=>`<tr class="${n===me?'me':''}"><td>${i+1}. ${esc(n)}</td><td>${t} 🔮</td></tr>`).join('')||'<tr><td class="no">Kosong.</td></tr>'}</table>`;
+}
+function renderKelereng(){
+  const me=ME&&ME.name, day=klDay(), mine=me&&S.kelereng[klId(day,me)];
+  if(!KL.st||(KL.st.mode==='harian'&&(KL.st.day!==day||(mine&&!KL.st.over)))) klNew(mine?'latihan':'harian');
+  $('#klMode').innerHTML=mine&&KL.st.mode==='latihan'?'Jatah harian sudah dipakai. Ini latihan, nggak masuk papan.':KL.st.mode==='harian'?'Ronde harian: hasilnya masuk papan. Satu kali sehari.':'Latihan: nggak masuk papan.';
+  klBind(); renderKelerengInfo(); if(!KL.raf) KL.raf=requestAnimationFrame(klLoop);
+}
+$('#tabKelereng').addEventListener('click',e=>{ const b=e.target.closest('[data-kl]'); if(!b) return; if(b.dataset.kl==='latihan'){ klNew('latihan'); renderKelereng(); } });
+
 // ===== Suzuya: the store. Money comes only from the weekly quiz =====
 const SUZ_START='2026-W48', SUZ_BONUS={akak:500,juara:300,mandan:100};
 const SUZ_PRICE={jendela:400,poster:150,poster2:150,poster3:150,poster4:150,poster5:150,jam:200,kalender:100,rakdinding:300,fotoband:250,bendera:200,rakvcd:350,stiker:100,punk:120,neon:900,ring:600,kerai:500,
@@ -5550,8 +5694,8 @@ function ktWalkStep(){ const W=KT.walk, now=performance.now(), dt=Math.min(.12,(
   window.addEventListener('keyup',e=>{ if(KT.walk) KT.walk.keys[e.code]=false; });
 })();
 /* =================== TABS =================== */
-const TABS={kota:['#tabKota','#tabKotaBtn','kota'],cito:['#tabCito','#tabCitoBtn','cito'],kuis:['#tabKuis','#tabKuisBtn','kuis'],tamiya:['#tabTamiya','#tabTamiyaBtn','tamiya'],kamar:['#tabKamar','#tabKamarBtn','kamar'],suzuya:['#tabSuzuya','#tabSuzuyaBtn','suzuya'],james:['#tabJames','#tabJamesBtn','jamesbon'],relay:['#tabRelay','#tabRelayBtn','jam'],moments:['#tabMoments','#tabMomBtn','momen'],nostalgia:['#tabNostalgia','#tabNosBtn','nostalgia']};
-const TAB_GROUP={nostalgia:'kenangan',moments:'kenangan',kota:'kenangan',tamiya:'seru',kamar:'seru',suzuya:'seru',relay:'seru',kuis:'seru',cito:'ngobrol',james:'ngobrol'};
+const TABS={kota:['#tabKota','#tabKotaBtn','kota'],cito:['#tabCito','#tabCitoBtn','cito'],kuis:['#tabKuis','#tabKuisBtn','kuis'],tamiya:['#tabTamiya','#tabTamiyaBtn','tamiya'],kelereng:['#tabKelereng','#tabKelerengBtn','kelereng'],kamar:['#tabKamar','#tabKamarBtn','kamar'],suzuya:['#tabSuzuya','#tabSuzuyaBtn','suzuya'],james:['#tabJames','#tabJamesBtn','jamesbon'],relay:['#tabRelay','#tabRelayBtn','jam'],moments:['#tabMoments','#tabMomBtn','momen'],nostalgia:['#tabNostalgia','#tabNosBtn','nostalgia']};
+const TAB_GROUP={nostalgia:'kenangan',moments:'kenangan',kota:'kenangan',tamiya:'seru',kelereng:'seru',kamar:'seru',suzuya:'seru',relay:'seru',kuis:'seru',cito:'ngobrol',james:'ngobrol'};
 const LAST_IN_GROUP={kenangan:'nostalgia',seru:'relay',ngobrol:'cito'};
 function switchTab(t){
   if(!TABS[t]) t='nostalgia';
@@ -5571,6 +5715,7 @@ function switchTab(t){
   else if(t==='nostalgia') renderNostalgia();
   else if(t==='james') renderJames();
   else if(t==='tamiya') renderTamiya();
+  else if(t==='kelereng') renderKelereng();
   else if(t==='kamar') renderKamar();
   else if(t==='kota') renderKota();
   else if(t==='suzuya') renderSuzuya();
@@ -5580,12 +5725,13 @@ function switchTab(t){
   try{ history.replaceState(null,'','#'+TABS[t][2]); }catch(e){}
   window.scrollTo({top:0});
 }
-const tabFromHash=()=>({'#kota':'kota','#cito':'cito','#kuis':'kuis','#kereta':'tamiya','#tamiya':'tamiya','#kamar':'kamar','#suzuya':'suzuya','#jamesbon':'james','#estafet':'relay','#jam':'relay','#momen':'moments'})[location.hash]||'nostalgia';
+const tabFromHash=()=>({'#kota':'kota','#cito':'cito','#kuis':'kuis','#kereta':'tamiya','#tamiya':'tamiya','#kelereng':'kelereng','#guli':'kelereng','#kamar':'kamar','#suzuya':'suzuya','#jamesbon':'james','#estafet':'relay','#jam':'relay','#momen':'moments'})[location.hash]||'nostalgia';
 $('#tabRelayBtn').onclick=()=>switchTab('relay');
 $('#tabMomBtn').onclick=()=>switchTab('moments');
 $('#tabNosBtn').onclick=()=>switchTab('nostalgia');
 $('#tabJamesBtn').onclick=()=>switchTab('james');
 $('#tabTamiyaBtn').onclick=()=>switchTab('tamiya');
+$('#tabKelerengBtn').onclick=()=>switchTab('kelereng');
 $('#tabKamarBtn').onclick=()=>switchTab('kamar');
 $('#tabKotaBtn').onclick=()=>switchTab('kota');
 $('#tabSuzuyaBtn').onclick=()=>switchTab('suzuya');
