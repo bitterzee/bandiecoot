@@ -4284,6 +4284,7 @@ const KM_ITEMS={
   beker:{name:'Jam beker',zone:'floor',w:1,h:1},
   beanbag:{name:'Bean bag',zone:'floor',w:2,h:2},
   bmx:{name:'Sepeda BMX',zone:'floor',w:3,h:2},
+  mejatv:{name:'Meja TV',zone:'floor',w:4,h:2},
   yoyo:{name:'Yoyo',zone:'floor',w:1,h:1},
   disko:{name:'Bola disko',zone:'floor',w:1,h:2}
 };
@@ -4332,6 +4333,7 @@ function kmDrawItem(c,it,flip,comic){
     case 'majalah': R(0,5,24,3,'#d23b2b'); R(2,3,20,2,'#f4f0e2'); R(1,1,22,2,'#2f5fa8'); R(4,1,6,1,'#e2c44c'); break;
     case 'kardus': R(0,5,8,3,'#2f8f45'); R(9,4,7,4,'#e08a2e'); R(18,5,8,3,'#8a4fb3'); R(27,3,5,5,'#d23b2b'); R(2,6,4,1,'#f4f0e2'); R(11,5,3,1,'#f4f0e2'); break;
     case 'speaker': R(0,0,8,16,'#1d1d1d'); R(2,3,4,4,'#444'); R(2,9,4,5,'#444'); R(3,10,2,3,'#222'); break;
+    case 'mejatv': R(0,0,32,16,'#6b4a2b'); R(0,0,32,2,'#c08a52'); R(2,4,13,10,'#5b6b74'); R(17,4,13,4,'#2b2b2e'); R(26,5,3,1,'#3aa0ff'); R(17,10,13,4,'#8a4fb3'); break;
     case 'dart': R(0,0,16,16,'#1d1d1d'); R(2,2,12,12,'#2f8f45'); R(3,3,10,10,'#f1e3c4'); R(5,5,6,6,'#c8141e'); R(6,6,4,4,'#f1e3c4'); R(7,7,2,2,'#c8141e'); break;
     case 'punk': R(1,2,10,10,'#111'); R(3,4,6,6,'#e01c2a'); R(13,1,10,6,'#f2e600'); R(3,14,12,6,'#fff'); R(14,10,8,8,'#f4efe2'); R(16,12,4,4,'#111'); break;
     case 'neon': R(0,0,24,16,'#1d1d1d'); R(1,1,22,14,'#2a1a3a'); R(2,2,20,1,'#3c8cff'); R(2,13,20,1,'#3c8cff'); R(2,2,1,12,'#3c8cff'); R(21,2,1,12,'#3c8cff'); [4,9,13,17].forEach(x=>{ R(x,5,3,1,'#ff4fa0'); R(x,5,1,6,'#ff4fa0'); R(x,10,3,1,'#ff4fa0'); }); break;
@@ -4346,7 +4348,7 @@ function kmDrawItem(c,it,flip,comic){
 const ISO={N:12,TW:30,TH:15,ZH:30,WH:10,ox:410,oy:330,CW:820,CH:720};
 const pj=(x,y,z)=>[ISO.ox+(x-y)*ISO.TW, ISO.oy+(x+y)*ISO.TH-z*ISO.ZH];
 // floor furniture: width along its front, depth, height (units), and whether small things can sit on top
-const KM3={kasur:[4.2,8,3,2],meja:[5,2.4,3,3],kursi:[1.8,1.8,3.6],lemari:[3,2,8,8],rakbuku:[3,1.2,6,6],tv:[2.2,2,2],komputer:[2.6,2.8,2.6],
+const KM3={mejatv:[4,2,1.7,1.7],kasur:[4.2,8,3,2],meja:[5,2.4,3,3],kursi:[1.8,1.8,3.6],lemari:[3,2,8,8],rakbuku:[3,1.2,6,6],tv:[2.2,2,2],komputer:[2.6,2.8,2.6],
   compo:[2.8,1,1.2],konsol:[1.3,1.6,.35],kaset:[1,.7,.5],gitar:[1.2,.5,4.6],drum:[1.4,1.4,1.6],ampli:[1.6,1,1.7,1.7],kipas:[1.2,1.2,4.2],
   tanaman:[1,1,3],bola:[.7,.7,.7],karpet:[6,4,.05],lampu:[1,1,2.2],lava:[.6,.6,2.2],keyboard:[4.5,1.3,2.6],majalah:[1.6,1.2,.3],kardus:[2.6,1.8,.4],speaker:[.8,.8,1.4],
   vcr:[1.6,1.2,.4,.5],stik:[.6,.4,.15],topi:[.7,.8,.35],sepatu:[1.2,.5,.45],kaleng:[.3,.3,.45],pizza:[1.5,1.5,.15],skate:[.9,.9,3],kerucut:[.9,.9,1.7],globe:[.8,.8,1.2],boneka:[.9,.8,1.1],
@@ -4447,6 +4449,7 @@ function kmItem3(c,it,z0,K3f){
     case 'telepon': B(c,.05,.65,.05,.58,0,.3,'#efe7d4'); break;
     case 'rubik': B(c,0,.26,0,.26,0,.26,'#c8141e'); T(c,0,.26,0,.26,.26,'#f6d35a'); break;
     case 'beker': B(c,.05,.37,.02,.18,.06,.42,'#c8141e'); F(c,.08,.34,.1,.38,'#f8f4ea',.18); break;
+    case 'mejatv': B(c,0,4,0,2,0,1.7,'#6b4a2b'); break;
     case 'beanbag': K.C(c,.8,.8,.5,.75,'#7a3fb3'); break;
     case 'bmx': B(c,.1,3.3,.25,.35,0,1.6,'#2fbf4a'); break;
     case 'yoyo': K.C(c,.1,.1,.1,.09,'#2fbf4a'); break;
@@ -5159,29 +5162,51 @@ function hlSpline(){ // closed Catmull-Rom through the control points, sampled e
     for(let j=0;j<k;j++){ const t=j/k,t2=t*t,t3=t2*t; pts.push([0,1].map(a=>.5*(2*p1[a]+(-p0[a]+p2[a])*t+(2*p0[a]-5*p1[a]+4*p2[a]-p3[a])*t2+(-p0[a]+3*p1[a]-3*p2[a]+p3[a])*t3))); } }
   const s=[0]; for(let i=1;i<=pts.length;i++){ const a=pts[i-1],b=pts[i%pts.length]; s.push(s[i-1]+Math.hypot(b[0]-a[0],b[1]-a[1])); }
   const tan=pts.map((p,i)=>{ const a=pts[(i-1+pts.length)%pts.length], b=pts[(i+1)%pts.length], dx=b[0]-a[0], dz=b[1]-a[1], l=Math.hypot(dx,dz)||1; return [dx/l,dz/l]; });
-  return {pts,s,L:s[pts.length],tan,N:pts.length};
+  const L=s[pts.length], TAU=Math.PI*2, y=pts.map((_,i)=>{ const u=s[i]/L, d=Math.min(s[i],L-s[i]), w=Math.min(1,Math.max(0,(d-30)/40)), ww=w*w*(3-2*w);
+    let h=7*Math.sin(TAU*3*u+.6)+2.6*Math.sin(TAU*7*u+1.9)+1.2*Math.sin(TAU*13*u+.3);
+    [.2,.36,.47,.62,.73,.86].forEach(c=>{ const k=(s[i]-c*L)/9; h+=3.6*Math.exp(-k*k); });   // jump crests: lift off above ~60 km/h, fly far at full speed
+    return h*ww; });
+  return {pts,s,L,tan,N:pts.length,y};
 }
+// height of the road under a point near sample i, interpolated between samples
+function hlRoadY(i,x,z){ const T=HL.sp, N=T.N, p=T.pts[i], t=T.tan[i], u=(x-p[0])*t[0]+(z-p[1])*t[1], j=(i+(u>=0?1:-1)+N)%N; return T.y[i]+(T.y[j]-T.y[i])*Math.min(1,Math.abs(u)); }
+// ground height anywhere: road height near the circuit, rolling hills and valleys further out, flat by the helipad
+function hlRaw(x,z,stepK){ const sp=HL.sp, N=sp.N; let d=1e9, bi=0; for(let k=0;k<N;k+=stepK){ const p=sp.pts[k], q=(p[0]-x)**2+(p[1]-z)**2; if(q<d){ d=q; bi=k; } } d=Math.sqrt(d);
+  for(let k=bi-stepK;k<=bi+stepK;k++){ const p=sp.pts[(k+N)%N], q=(p[0]-x)**2+(p[1]-z)**2; if(q<d*d){ d=Math.sqrt(q); bi=(k+N)%N; } }
+  const ry=sp.y[bi], w0=Math.min(1,Math.max(0,(d-HL_WALL-3)/38)), w=w0*w0*(3-2*w0);
+  const hills=11*Math.sin(x*.019+1)*Math.cos(z*.016-.4)+5*Math.sin(x*.043+z*.031)+2*Math.sin(x*.09-z*.07), far=Math.max(0,d-70)/200;
+  return ry*(1-w)+(ry*.4+hills+far*far*40)*w; }
+function hlTerrain(x,z,stepK){ const H=HL.H, dh=Math.hypot(x-H[0],z-H[1]); if(dh>48) return hlRaw(x,z,stepK||4);
+  if(HL.padY==null) HL.padY=hlRaw(H[0],H[1],2); const f=Math.min(1,Math.max(0,(48-dh)/20)); return hlRaw(x,z,stepK||4)*(1-f)+HL.padY*f; }
 // ---------- simulation (fixed 60 Hz, same on every phone) ----------
 const HL_W=8, HL_WALL=14;
 function hlNear(car){ const T=HL.sp, N=T.N; let best=car.idx, bd=1e9; for(let k=-30;k<=30;k++){ const i=(car.idx+k+N)%N, p=T.pts[i], d=(p[0]-car.x)**2+(p[1]-car.z)**2; if(d<bd){ bd=d; best=i; } } return best; }
-function hlNewCar(){ const T=HL.sp, i=T.N-6, p=T.pts[i], t=T.tan[i]; return {x:p[0],z:p[1],h:Math.atan2(t[0],t[1]),vx:0,vz:0,w:0,idx:i,lap:0,cp:0,dist:-(T.L-T.s[i]),steer:0,drift:0,driftNow:0,slip:0,off:false}; }
+function hlNewCar(){ const T=HL.sp, i=T.N-6, p=T.pts[i], t=T.tan[i]; return {x:p[0],z:p[1],h:Math.atan2(t[0],t[1]),vx:0,vz:0,w:0,idx:i,lap:0,cp:0,dist:-(T.L-T.s[i]),steer:0,drift:0,driftNow:0,y:0,vy:0,air:false,pitch:0,slip:0,off:false}; }
 function hlStep(car,inp,dt){
-  const T=HL.sp, fx=Math.sin(car.h), fz=Math.cos(car.h), rx=Math.cos(car.h), rz=-Math.sin(car.h);
+  const air=car.air, T=HL.sp, fx=Math.sin(car.h), fz=Math.cos(car.h), rx=Math.cos(car.h), rz=-Math.sin(car.h);
   let vf=car.vx*fx+car.vz*fz, vr=car.vx*rx+car.vz*rz;
   car.steer+=(inp.s-car.steer)*Math.min(1,dt*(inp.s?16:12));
   const i=hlNear(car), p=T.pts[i], tn=T.tan[i], lat=(car.x-p[0])*tn[1]-(car.z-p[1])*tn[0]; car.off=Math.abs(lat)>HL_W;
   const top=car.off?22:50, acc=car.off?12:30;
-  if(inp.g) vf+=acc*(1-Math.max(0,vf)/top)*dt; if(inp.b) vf-=(vf>0?22:9)*dt; if(vf<-7) vf=-7;
+  if(!air){ if(inp.g) vf+=acc*(1-Math.max(0,vf)/top)*dt; if(inp.b) vf-=(vf>0?22:9)*dt; } if(vf<-7) vf=-7;
+  { const j=(i+1)%T.N, sl=(T.y[j]-T.y[i])/((T.s[i+1]-T.s[i])||1)*(fx*tn[0]+fz*tn[1]); if(!air) vf-=9.8*sl*.55*dt; }   // uphill slows, downhill pulls
   vf-=vf*(car.off?.7:.08)*dt;
-  const grip=inp.h?1.6:(car.off?2.8:5.2); vr*=Math.max(0,1-grip*dt);                       // dirt: the back steps out easily
+  const grip=air?1.2:inp.h?1.6:(car.off?2.8:5.2); vr*=Math.max(0,1-grip*dt);                       // dirt: the back steps out easily
   const sp=Math.hypot(vf,vr), yawT=car.steer*(inp.h?2.8:2.2)*Math.min(1,Math.abs(vf)/7)*(1-.4*Math.min(1,Math.abs(vf)/50))*Math.sign(vf||1);
-  car.w+=(yawT-car.w)*Math.min(1,dt*(inp.h?4:6)); car.h+=car.w*dt;
+  car.w+=((air?yawT*.5:yawT)-car.w)*Math.min(1,dt*(inp.h?4:6)); car.h+=car.w*dt;
   if(inp.h&&sp>6) vf*=1-.35*dt;
   car.vx=fx*vf+rx*vr; car.vz=fz*vf+rz*vr; car.x+=car.vx*dt; car.z+=car.vz*dt;
   if(Math.abs(lat)>HL_WALL){ const s=Math.sign(lat), nx=tn[1]*s, nz=-tn[0]*s; car.x-=nx*(Math.abs(lat)-HL_WALL); car.z-=nz*(Math.abs(lat)-HL_WALL); // tyre wall
     const vn=car.vx*nx+car.vz*nz; if(vn>0){ car.vx-=1.5*vn*nx; car.vz-=1.5*vn*nz; car.vx*=.7; car.vz*=.7; HL.bump=.25; } }
+  { const N=T.N, ni0=hlNear(car), gy=hlRoadY(ni0,car.x,car.z), Y=k=>T.y[(ni0+k+N)%N], va=car.vx*tn[0]+car.vz*tn[1];
+    const slope=(Y(3)-Y(-3))/6, kap=(Y(4)-2*Y(0)+Y(-4))/16, gv=slope*va, G=26;   // smooth slope and curvature of the road, ~1 m samples
+    if(car.y==null) car.y=gy; car.vy=car.vy||0;
+    if(car.air){ car.vy-=G*dt; car.y+=car.vy*dt; if(car.airT>.1) car.pitch+=(-.12-car.pitch)*dt*1.2; car.airT=(car.airT||0)+dt;
+      if(car.y<=gy){ car.land=car.airT>.12?Math.min(1,Math.max(0,(gv-car.vy)/12)):0; car.y=gy; car.air=false; car.vy=gv; } }
+    else if(va*va*-kap>G*1.1&&Math.abs(va)>16){ car.air=true; car.airT=0; car.vy=gv; car.y=gy; }    // fast over a crest: lift off
+    else { car.y=gy; car.vy=gv; car.pitch=Math.atan(slope*Math.sign(va||1)); } }
   car.slip=Math.atan2(Math.abs(vr),Math.abs(vf)+.01);
-  car.driftNow=sp>10&&car.slip>.2&&!car.off?sp*car.slip:0; car.drift+=car.driftNow*dt*10;
+  car.driftNow=sp>10&&car.slip>.2&&!car.off&&!car.air?sp*car.slip:0; car.drift+=car.driftNow*dt*10;
   const ni=hlNear(car), N=T.N;
   if(car.idx>N*.85&&ni<N*.15&&car.cp===3){ car.lap++; car.cp=0; } else if(car.idx<N*.15&&ni>N*.85&&car.lap>0){ /* reversing over the line */ }
   if(car.cp<3&&ni>N*(car.cp+1)/4&&ni<N*(car.cp+1)/4+40) car.cp++;
@@ -5193,16 +5218,16 @@ function hlInit(){
   Promise.all([import('three'),import('three/addons/objects/Sky.js'),import('three/addons/loaders/GLTFLoader.js'),import('three/addons/libs/meshopt_decoder.module.js'),import('three/addons/environments/RoomEnvironment.js')])
   .then(async([T,SK,GL,MO,RE])=>{
     HL.T=T; HL.sp=hlSpline(); const cv=$('#hlCv');
-    const R=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'}); R.setPixelRatio(Math.min(devicePixelRatio||1,1.75)); R.outputColorSpace=T.SRGBColorSpace;
-    R.toneMapping=T.ACESFilmicToneMapping; R.toneMappingExposure=.95; R.shadowMap.enabled=true; R.shadowMap.type=T.PCFSoftShadowMap;
-    const sc=new T.Scene(), cam=new T.PerspectiveCamera(62,1,.1,1500);
+    const R=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'}); HL.dprMax=Math.min(devicePixelRatio||1,1.5); HL.dpr=HL.dprMax; R.setPixelRatio(HL.dpr); R.outputColorSpace=T.SRGBColorSpace;
+    R.toneMapping=T.ACESFilmicToneMapping; R.toneMappingExposure=.95; R.shadowMap.enabled=true; R.shadowMap.type=T.PCFShadowMap;
+    const sc=new T.Scene(), cam=new T.PerspectiveCamera(62,1,.3,720);
     // golden-hour sky with a low sun, and soft reflections for the paint
     const sky=new SK.Sky(); sky.scale.setScalar(4000); const u=sky.material.uniforms; u.turbidity.value=6; u.rayleigh.value=1.6; u.mieCoefficient.value=.006; u.mieDirectionalG.value=.85;
     const sunDir=new T.Vector3().setFromSphericalCoords(1,T.MathUtils.degToRad(68),T.MathUtils.degToRad(215)); u.sunPosition.value.copy(sunDir); sc.add(sky);
     const pm=new T.PMREMGenerator(R); sc.environment=pm.fromScene(new RE.RoomEnvironment(),.04).texture; sc.environmentIntensity=.35;
     sc.fog=new T.Fog('#c9dccf',170,640);
     sc.add(new T.HemisphereLight('#ffe9c8','#5a4228',1.1));
-    const sun=new T.DirectionalLight('#ffd9a0',3.2); sun.position.copy(sunDir).multiplyScalar(120); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); sun.shadow.bias=-.0004; sun.shadow.normalBias=.04;
+    const sun=new T.DirectionalLight('#ffd9a0',3.2); sun.position.copy(sunDir).multiplyScalar(120); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024); sun.shadow.bias=-.0005; sun.shadow.normalBias=.05;
     Object.assign(sun.shadow.camera,{left:-55,right:55,top:55,bottom:-55,near:1,far:400}); sc.add(sun,sun.target);
     Object.assign(HL,{R,sc,cam,sun,sunDir});
     try{ const gl=new GL.GLTFLoader(); gl.setMeshoptDecoder(MO.MeshoptDecoder); const g=await gl.loadAsync('models/heliport.glb'); HL.M={}; g.scene.children.forEach(o=>HL.M[o.name]=o); }catch(e){ console.warn('heliport models',e); HL.M={}; }
@@ -5222,15 +5247,14 @@ function hlModel(name,tint,opacity){ const src=HL.M&&HL.M[name]; if(!src) return
 function hlScatter(name,list){ const T=HL.T, src=HL.M&&HL.M[name]; if(!src||!list.length) return; src.updateMatrixWorld(true);
   src.traverse(m=>{ if(!m.isMesh) return; const im=new T.InstancedMesh(m.geometry,hlMat(m.material),list.length), M=new T.Matrix4(), q=new T.Quaternion();
     list.forEach((p,i)=>{ q.setFromAxisAngle(new T.Vector3(0,1,0),p.r||0); M.compose(new T.Vector3(p.x,p.y||0,p.z),q,new T.Vector3(p.s,p.s,p.s)).multiply(m.matrixWorld); im.setMatrixAt(i,M); });
-    im.castShadow=true; im.receiveShadow=true; HL.sc.add(im); }); }
+    im.castShadow=name==='tree_rubber'||name==='house'; im.receiveShadow=true; HL.sc.add(im); }); }
 function hlOffTrack(x,z,m){ const sp=HL.sp; for(let i=0;i<sp.N;i+=4){ const p=sp.pts[i]; if((p[0]-x)**2+(p[1]-z)**2<m*m) return false; } return true; }
 function hlWorld(){
-  const T=HL.T, sc=HL.sc, sp=HL.sp, rnd=klRand(2004), N=sp.N, C=HL.C;
+  const T=HL.T, sc=HL.sc, sp=HL.sp, rnd=klRand(2004), N=sp.N, C=HL.C, before=new Set(sc.children);
   // ground: a big gently rolling field, flat near the circuit, with large patches of colour and fine grass detail
   const grass=hlTex((c,w,h)=>{ c.fillStyle='#7a9a46'; c.fillRect(0,0,w,h); for(let i=0;i<9000;i++){ const g=rnd(); c.fillStyle=`rgba(${g<.4?'48,78,26':g<.8?'150,170,80':'180,150,90'},${.18+.3*rnd()})`; c.fillRect(rnd()*w,rnd()*h,1.5,2+rnd()*5); } },512,512,90);
-  const gg=new T.PlaneGeometry(1400,1400,140,140); gg.rotateX(-Math.PI/2); const gp=gg.attributes.position, col=[];
-  for(let i=0;i<gp.count;i++){ const x=gp.getX(i)+C[0], z=gp.getZ(i)+C[1]; let d=1e9; for(let k=0;k<N;k+=8){ const p=sp.pts[k]; d=Math.min(d,Math.hypot(p[0]-x,p[1]-z)); }
-    const hill=Math.max(0,d-45)/220; gp.setY(i,hill*hill*38*(.6+.4*Math.sin(x*.013)*Math.cos(z*.011)));
+  const gg=new T.PlaneGeometry(1400,1400,220,220); gg.rotateX(-Math.PI/2); const gp=gg.attributes.position, col=[];
+  for(let i=0;i<gp.count;i++){ const x=gp.getX(i)+C[0], z=gp.getZ(i)+C[1], ty=hlTerrain(x,z,6); gp.setY(i,ty-(hlOffTrack(x,z,HL_WALL+6)?.12:.45));
     const n=.5+.25*Math.sin(x*.031+Math.cos(z*.017)*2)+.25*Math.sin(z*.027); col.push(.82+.22*n,.86+.16*n,.7+.12*n); }
   gg.setAttribute('color',new T.Float32BufferAttribute(col,3)); gg.computeVertexNormals();
   const ground=new T.Mesh(gg,new T.MeshStandardMaterial({map:grass,vertexColors:true,roughness:.95})); ground.position.set(C[0],0,C[1]); ground.receiveShadow=true; sc.add(ground);
@@ -5241,7 +5265,7 @@ function hlWorld(){
     for(let i=0;i<60;i++){ c.strokeStyle='rgba(60,36,18,.18)'; c.lineWidth=1+rnd()*2; c.beginPath(); const x=w*.25+rnd()*w*.5; c.moveTo(x,rnd()*h); c.lineTo(x+(rnd()-.5)*20,rnd()*h); c.stroke(); }
     const e=c.createLinearGradient(0,0,w,0); e.addColorStop(0,'rgba(122,154,70,1)'); e.addColorStop(.1,'rgba(122,154,70,0)'); e.addColorStop(.9,'rgba(122,154,70,0)'); e.addColorStop(1,'rgba(122,154,70,1)'); c.fillStyle=e; c.fillRect(0,0,w,h); },1024,1024,1);
   const W=HL_W+2.5, pos=[], uv=[], idx=[];
-  for(let i=0;i<=N;i++){ const p=sp.pts[i%N], t=sp.tan[i%N], nx=t[1], nz=-t[0]; pos.push(p[0]+nx*W,.03,p[1]+nz*W, p[0]-nx*W,.03,p[1]-nz*W); uv.push(0,sp.s[i]/22,1,sp.s[i]/22); if(i<N) idx.push(2*i,2*i+1,2*i+2,2*i+1,2*i+3,2*i+2); }
+  for(let i=0;i<=N;i++){ const p=sp.pts[i%N], t=sp.tan[i%N], nx=t[1], nz=-t[0]; pos.push(p[0]+nx*W,sp.y[i%N]+.06,p[1]+nz*W, p[0]-nx*W,sp.y[i%N]+.06,p[1]-nz*W); uv.push(0,sp.s[i]/22,1,sp.s[i]/22); if(i<N) idx.push(2*i,2*i+1,2*i+2,2*i+1,2*i+3,2*i+2); }
   const rg=new T.BufferGeometry(); rg.setAttribute('position',new T.Float32BufferAttribute(pos,3)); rg.setAttribute('uv',new T.Float32BufferAttribute(uv,2)); rg.setIndex(idx); rg.computeVertexNormals();
   const road=new T.Mesh(rg,new T.MeshStandardMaterial({map:dirt,roughness:1})); road.receiveShadow=true; sc.add(road);
   // tyre walls on the outside of every corner
@@ -5294,6 +5318,9 @@ function hlWorld(){
   const bn=new T.Mesh(new T.BoxGeometry(HL_W*2+6.5,1.7,.25),new T.MeshStandardMaterial({map:ban,roughness:.6})); bn.position.y=10.8; bn.castShadow=true; gnt.add(bn);   // high enough that the chase camera passes under it gnt.position.set(s0[0],0,s0[1]); gnt.rotation.y=yaw0; sc.add(gnt);
   const chk=hlTex((c,w,h)=>{ const n=10; for(let i=0;i<n;i++) for(let j=0;j<2;j++){ c.fillStyle=(i+j)%2?'#111':'#fff'; c.fillRect(i*w/n,j*h/2,w/n,h/2); } },256,64,1); chk.repeat.set(1,1);
   const line=new T.Mesh(new T.PlaneGeometry(HL_W*2+3,1.8),new T.MeshStandardMaterial({map:chk,roughness:.9})); line.rotation.x=-Math.PI/2; const lg=new T.Group(); lg.add(line); lg.position.set(s0[0],.05,s0[1]); lg.rotation.y=yaw0; sc.add(lg);
+  { const m=new T.Matrix4(), v=new T.Vector3(); sc.children.forEach(o=>{ if(before.has(o)||o===ground||o===road) return;
+      if(o.isInstancedMesh){ for(let k=0;k<o.count;k++){ o.getMatrixAt(k,m); v.setFromMatrixPosition(m); m.elements[13]+=hlTerrain(v.x,v.z); o.setMatrixAt(k,m); } o.instanceMatrix.needsUpdate=true; o.computeBoundingSphere&&o.computeBoundingSphere(); }
+      else { o.position.y+=hlTerrain(o.position.x,o.position.z); o.userData.y0=o.position.y; } }); }
   // dust puffs (soft sprites) and tyre marks
   const puff=hlTex((c,w,h)=>{ const g=c.createRadialGradient(w/2,h/2,2,w/2,h/2,w/2); g.addColorStop(0,'rgba(230,200,150,.9)'); g.addColorStop(.5,'rgba(215,180,130,.4)'); g.addColorStop(1,'rgba(215,180,130,0)'); c.fillStyle=g; c.fillRect(0,0,w,h); },64,64,1); puff.repeat.set(1,1);
   HL.dust=[]; for(let i=0;i<140;i++){ const m=new T.Sprite(new T.SpriteMaterial({map:puff,transparent:true,depthWrite:false,opacity:0})); m.visible=false; sc.add(m); HL.dust.push({m,life:0}); }
@@ -5333,37 +5360,40 @@ function hlInput(){ const k=HL.keys, t=HL.touch; let s=0; if(k.ArrowLeft||k.a||t
   return {s,g:!!(k.ArrowUp||k.w||t.g),b:!!(k.ArrowDown||k.s||t.b),h:!!(k[' ']||k.Shift||t.h)}; }
 function hlLoop(){
   HL.raf=requestAnimationFrame(hlLoop); if(curTab()!=='heliport'||document.hidden){ HL.last=performance.now(); return; }
-  const T=HL.T, now=performance.now(); let el=Math.min(100,now-HL.last); HL.last=now;
+  const T=HL.T, now=performance.now(); let el=Math.min(100,Math.max(0,now-(HL.last||now)))||0; HL.last=now;
+  if(el>0){ HL.ft=HL.ft?HL.ft*.95+el*.05:el; HL.ftT=(HL.ftT||0)+el; if(HL.ftT>1500){ HL.ftT=0; const d=HL.ft>21&&HL.dpr>.8?-.15:HL.ft<14.5&&HL.dpr<HL.dprMax?.1:0; if(d){ HL.dpr=Math.max(.75,Math.min(HL.dprMax,HL.dpr+d)); HL.R.setPixelRatio(HL.dpr); hlSize(); } } }
   if(HL.rotor) HL.rotor.rotation.y+=el*.0006; if(HL.tail) HL.tail.rotation.x+=el*.002; if(HL.sock) HL.sock.rotation.y=.6+Math.sin(now*.0009)*.3;
   (HL.pj||[]).forEach((p,i)=>{ const a=now*.0016+i*2; p.beam.rotation.x=Math.sin(a)*.32; p.cr.rotation.x=a; });
-  (HL.crowd||[]).forEach((c,i)=>{ c.position.y=Math.max(0,Math.sin(now*.008+i*1.7))*.12; });
+  (HL.crowd||[]).forEach((c,i)=>{ c.position.y=(c.userData.y0||0)+Math.max(0,Math.sin(now*.008+i*1.7))*.12; });
   if(HL.state==='race'){
     HL.acc+=el; const dt=1000/60;
-    while(HL.acc>=dt){ HL.acc-=dt; if(HL.t>=0){ HL.prev={x:HL.st.x,z:HL.st.z,h:HL.st.h}; hlStep(HL.st,hlInput(),dt/1000); } HL.t+=dt;
+    while(HL.acc>=dt){ HL.acc-=dt; if(HL.t>=0){ HL.prev={x:HL.st.x,z:HL.st.z,h:HL.st.h,y:HL.st.y||0}; hlStep(HL.st,hlInput(),dt/1000); } HL.t+=dt;
       if(HL.t>=0){ HL.step=(HL.step||0)+1; if(HL.step%6===0){ const c=HL.st; HL.rec.push(Math.round(c.x*10),Math.round(c.z*10),Math.round(c.h*1000),Math.round(c.dist*10)); } }
       if(HL.st.lap>=HL.laps){ hlFinish(); break; } }
     if(HL.t<0) HL.step=0;
   }
   const c=HL.st||hlNewCar(), car=HL.car, P=HL.state==='race'&&HL.prev?HL.prev:c, al=HL.state==='race'?Math.min(1,HL.acc/(1000/60)):1;
-  const rx=P.x+(c.x-P.x)*al, rz=P.z+(c.z-P.z)*al, rh=P.h+(c.h-P.h)*al, spd=Math.hypot(c.vx,c.vz), wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
-  car.position.set(rx,0,rz); car.rotation.y=rh; car.userData.wheels.forEach(({piv,w},i)=>{ w.rotation.x+=(c.vx*Math.sin(c.h)+c.vz*Math.cos(c.h))*el/1000/.38*(i%2?-1:1); if(i<2) piv.rotation.y=c.steer*.5; });
+  const rx=P.x+(c.x-P.x)*al, rz=P.z+(c.z-P.z)*al, rh=P.h+(c.h-P.h)*al, ry=(P.y||0)+((c.y||0)-(P.y||0))*al, spd=Math.hypot(c.vx,c.vz), wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+  car.rotation.order='YXZ'; car.position.set(rx,ry,rz); car.rotation.y=rh; car.rotation.x=-(c.pitch||0);
+  car.userData.wheels.forEach(({piv,w},i)=>{ const r=w.rotation.x+(c.vx*Math.sin(c.h)+c.vz*Math.cos(c.h))*el/1000/.38*(i%2?-1:1); w.rotation.x=isFinite(r)?r%(Math.PI*2):0; if(i<2) piv.rotation.y=c.steer*.5; piv.position.y+=((c.air&&c.airT>.1?.2:.38)-piv.position.y)*.3; });
+  if(c.land>0){ HL.bump=Math.max(HL.bump||0,.12+.25*c.land); c.land=0; }
   car.rotation.z=-(c.w||0)*.04;
-  (HL.gh||[]).forEach(({r,m})=>{ const g=hlGhostAt(r,Math.max(0,HL.t)); m.position.set(g.x,0,g.z); m.rotation.y=g.h; m.visible=HL.state!=='menu'; });
-  { const tx0=110/2048, sx=Math.round(rx/tx0)*tx0, sz=Math.round(rz/tx0)*tx0; HL.sun.position.set(sx+HL.sunDir.x*120,HL.sunDir.y*120,sz+HL.sunDir.z*120); HL.sun.target.position.set(sx,0,sz); HL.sun.target.updateMatrixWorld(); }
+  (HL.gh||[]).forEach(({r,m})=>{ const g=hlGhostAt(r,Math.max(0,HL.t)), gi=hlNear({idx:m.userData.idx??HL.sp.N-6,x:g.x,z:g.z}); m.userData.idx=gi; m.position.set(g.x,hlRoadY(gi,g.x,g.z),g.z); m.rotation.y=g.h; m.visible=HL.state!=='menu'; });
+  { const tx0=110/1024, sx=Math.round(rx/tx0)*tx0, sz=Math.round(rz/tx0)*tx0; HL.sun.position.set(sx+HL.sunDir.x*120,ry+HL.sunDir.y*120,sz+HL.sunDir.z*120); HL.sun.target.position.set(sx,ry,sz); HL.sun.target.updateMatrixWorld(); }
   // dust and tyre marks while sliding
-  if(HL.state==='race'&&HL.t>0&&(c.driftNow>0||(c.off&&Math.hypot(c.vx,c.vz)>6))){ for(let n=0;n<2;n++){ const d=HL.dust.find(p=>p.life<=0); if(!d) break; const sd=n?.8:-.8; d.life=1; d.m.visible=true; d.m.position.set(rx-Math.sin(rh)*1.6+Math.cos(rh)*sd,.4,rz-Math.cos(rh)*1.6-Math.sin(rh)*sd); d.vx=-c.vx*.12+(Math.random()-.5)*2; d.vz=-c.vz*.12+(Math.random()-.5)*2; }
+  if(HL.state==='race'&&HL.t>0&&!c.air&&(c.driftNow>0||(c.off&&Math.hypot(c.vx,c.vz)>6))){ for(let n=0;n<2;n++){ const d=HL.dust.find(p=>p.life<=0); if(!d) break; const sd=n?.8:-.8; d.life=1; d.m.visible=true; d.m.position.set(rx-Math.sin(rh)*1.6+Math.cos(rh)*sd,ry+.4,rz-Math.cos(rh)*1.6-Math.sin(rh)*sd); d.vx=-c.vx*.12+(Math.random()-.5)*2; d.vz=-c.vz*.12+(Math.random()-.5)*2; }
     if(c.driftNow>0){ const m4=new T.Matrix4(), q=new T.Quaternion().setFromEuler(new T.Euler(-Math.PI/2,0,c.h,'YXZ')); [[.86,-1.3],[-.86,-1.3]].forEach(([ox,oz])=>{ const x=c.x+Math.cos(c.h)*ox+Math.sin(c.h)*oz, z=c.z-Math.sin(c.h)*ox+Math.cos(c.h)*oz;
-      m4.compose(new T.Vector3(x,.07,z),q,new T.Vector3(1,1,1)); HL.marks.setMatrixAt(HL.markN%1400,m4); HL.markN++; }); HL.marks.count=Math.min(1400,HL.markN); HL.marks.instanceMatrix.needsUpdate=true; } }
+      m4.compose(new T.Vector3(x,hlRoadY(c.idx,x,z)+.1,z),q,new T.Vector3(1,1,1)); HL.marks.setMatrixAt(HL.markN%1400,m4); HL.markN++; }); HL.marks.count=Math.min(1400,HL.markN); HL.marks.instanceMatrix.needsUpdate=true; } }
   HL.dust.forEach(d=>{ if(d.life<=0) return; d.life-=el/1400; d.m.position.x+=d.vx*el/1000; d.m.position.z+=d.vz*el/1000; d.m.position.y+=el/1000*1.2; const s=1.2+(1-d.life)*4.5; d.m.scale.set(s,s,s); d.m.material.opacity=.55*d.life; if(d.life<=0) d.m.visible=false; });
   // chase camera, swinging out when the car slides
   const cam=HL.cam, dts=Math.min(.1,(el||16)/1000);
   if(HL.state==='menu'){ HL.camYaw=null; const a=now*.0001, C=HL.C; cam.position.set(C[0]+Math.cos(a)*120,55,C[1]+Math.sin(a)*120); cam.lookAt(C[0],0,C[1]); }
   else { const want=rh+(spd>4?.45*wrap(Math.atan2(c.vx,c.vz)-rh):0);
     HL.camYaw=HL.camYaw==null?want:HL.camYaw+wrap(want-HL.camYaw)*(1-Math.exp(-dts*5));
-    const back=14+Math.min(4,spd/12), tx=rx-Math.sin(HL.camYaw)*back, tz=rz-Math.cos(HL.camYaw)*back, ty=5.4+Math.min(1.4,spd/32), kp=1-Math.exp(-dts*12), ky=1-Math.exp(-dts*5);
+    const back=14+Math.min(4,spd/12), tx=rx-Math.sin(HL.camYaw)*back, tz=rz-Math.cos(HL.camYaw)*back, ty=ry+5.4+Math.min(1.4,spd/32), kp=1-Math.exp(-dts*12), ky=1-Math.exp(-dts*3.5);
     cam.position.x+=(tx-cam.position.x)*kp; cam.position.z+=(tz-cam.position.z)*kp; cam.position.y+=(ty-cam.position.y)*ky;
     const shake=spd>38?(spd-38)*.004:0; if(HL.bump>0){ HL.bump-=dts; }
-    cam.lookAt(rx+Math.sin(HL.camYaw)*8,1.4+Math.sin(now*.05)*shake+(HL.bump>0?(Math.random()-.5)*.3:0),rz+Math.cos(HL.camYaw)*8); }
+    cam.lookAt(rx+Math.sin(HL.camYaw)*8,ry+1.4+Math.sin(now*.05)*shake+(HL.bump>0?(Math.random()-.5)*.3:0),rz+Math.cos(HL.camYaw)*8); }
   const kmh=Math.hypot(c.vx,c.vz)*3.6, fov=HL.state==='menu'?55:62+Math.min(22,kmh/8); if(Math.abs(cam.fov-fov)>.05){ cam.fov=isFinite(cam.fov)?cam.fov+(fov-cam.fov)*(1-Math.exp(-(el||16)/1000*4)):fov; cam.updateProjectionMatrix(); }
   const sl=$('#hlSpeed'); if(sl) sl.style.opacity=HL.state==='race'?Math.max(0,Math.min(.9,(kmh-70)/60)):0;
   HL.R.render(HL.sc,cam);
@@ -5426,12 +5456,12 @@ $('#tabHeliport').addEventListener('click',e=>{ const b=e.target.closest('[data-
 
 // ===== Suzuya: the store. Money comes only from the weekly quiz =====
 const SUZ_START='2026-W48', SUZ_BONUS={akak:500,juara:300,mandan:100};
-const SUZ_PRICE={jendela:400,poster:150,poster2:150,poster3:150,poster4:150,poster5:150,jam:200,kalender:100,rakdinding:300,fotoband:250,bendera:200,rakvcd:350,stiker:100,punk:120,dart:300,neon:900,ring:600,kerai:500,
+const SUZ_PRICE={mejatv:900,jendela:400,poster:150,poster2:150,poster3:150,poster4:150,poster5:150,jam:200,kalender:100,rakdinding:300,fotoband:250,bendera:200,rakvcd:350,stiker:100,punk:120,dart:300,neon:900,ring:600,kerai:500,
   kasur:2000,meja:1200,kursi:600,lemari:1500,rakbuku:1000,tv:1400,komputer:2500,compo:1100,konsol:1600,kaset:150,gitar:1300,drum:1500,ampli:900,kipas:500,tanaman:300,bola:200,karpet:600,lampu:400,lava:500,
   keyboard:1800,majalah:100,kardus:250,speaker:500,vcr:800,stik:300,topi:200,sepatu:450,kaleng:50,pizza:150,skate:500,kerucut:150,globe:350,boneka:400,
   tamagotchi:150,gameboy:900,walkman:600,telepon:400,rubik:100,beker:150,beanbag:800,bmx:1500,yoyo:50,disko:700};
 const SUZ_SIZES=[[14,'Renovasi: kamar 14×14 (Kamar akak pasa langang)',5000],[16,'Renovasi: kamar 16×16 (Kamar akak pasar kodim)',10000],[18,'Renovasi: kamar 18×18 (Kamar akak dipo)',20000]];
-const SUZ_DEPT=[['Renovasi',SUZ_SIZES.map(z=>'size'+z[0])],['Baru! 90-an',['gameboy','walkman','tamagotchi','telepon','beker','disko','beanbag','bmx','rubik','yoyo','dart']],['Mebel',['kasur','meja','kursi','lemari','rakbuku','karpet','beanbag']],['Elektronik',['tv','komputer','konsol','gameboy','walkman','tamagotchi','telepon','beker','vcr','stik','compo','speaker','kipas','lampu','lava','disko']],
+const SUZ_DEPT=[['Renovasi',SUZ_SIZES.map(z=>'size'+z[0])],['Baru! 90-an',['mejatv','gameboy','walkman','tamagotchi','telepon','beker','disko','beanbag','bmx','rubik','yoyo','dart']],['Mebel',['kasur','meja','mejatv','kursi','lemari','rakbuku','karpet','beanbag']],['Elektronik',['tv','komputer','konsol','gameboy','walkman','tamagotchi','telepon','beker','vcr','stik','compo','speaker','kipas','lampu','lava','disko']],
   ['Alat musik',['gitar','drum','ampli','keyboard','kaset']],['Hiasan dinding',['jendela','kerai','neon','ring','poster','poster2','poster3','poster4','poster5','fotoband','rakvcd','rakdinding','jam','kalender','bendera','stiker','punk','dart']],
   ['Pernak-pernik',['tanaman','bola','globe','boneka','rubik','yoyo','bmx','topi','sepatu','skate','kerucut','majalah','kardus','kaleng','pizza']]];
 const SUZ={dept:0,confirm:null,msg:'',img:null,busy:false};

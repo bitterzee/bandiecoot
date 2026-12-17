@@ -932,6 +932,37 @@ for a in (.6, 2.2, 4.0):
     box(1 + math.cos(a) * .3 - .05, 1 + math.cos(a) * .3 + .05, .4, .48, 1 + math.sin(a) * .3, 1 + math.sin(a) * .3 + .1, '#ff4fa0', .005)
 finish('w_dart')
 
+# mejatv [4, 2, 1.7]: 90s wooden TV cabinet: smoked-glass doors, VCD player and tapes on the open shelf
+box(0, 4, 0, 2, 1.55, 1.7, WOOD_L, .05)                      # top
+box(0, .12, .05, 1.95, .15, 1.55, WOOD_D, .03)               # sides
+box(3.88, 4, .05, 1.95, .15, 1.55, WOOD_D, .03)
+box(1.94, 2.06, .05, 1.9, .15, 1.55, WOOD_D, .03)            # centre divider
+box(0, 4, .05, .12, .15, 1.55, WOOD_D, .02)                  # back
+box(.12, 3.88, .1, 1.9, .15, .27, WOOD, .03)                 # bottom
+box(.12, 3.88, .1, 1.88, .8, .88, WOOD, .02)                 # shelf
+for u in (.25, 3.75):
+    cyl(u, .25, 0, .15, .1, '#2a2a2a', seg=12)
+    cyl(u, 1.75, 0, .15, .1, '#2a2a2a', seg=12)
+# left: smoked-glass doors with brass knobs, tapes visible behind
+box(.14, 1.92, 1.9, 1.96, .2, 1.5, '#3a3226', .03)
+box(.22, 1.84, 1.95, 1.99, .3, 1.42, '#5b6b74', .02, glow=.08)
+cyl(1.7, 1.96, 0, .06, .05, '#d9b45a', axis='Y', seg=12, h=.9)
+for k in range(7):
+    box(.3 + k * .2, .45 + k * .2, .4, 1.4, .27, .7, ['#1d1d1d', '#c8302a', '#2f6db0', '#1d1d1d', '#e2c44c', '#2f8f45', '#1d1d1d'][k], .01)
+# right: open shelves; VCD player on top shelf, a row of VCD cases below
+box(2.2, 3.75, .3, 1.6, .88, 1.18, '#2b2b2e', .05)
+box(2.3, 3.0, 1.6, 1.62, 1.0, 1.08, '#111111', .005)                   # disc tray
+box(3.15, 3.6, 1.6, 1.62, 1.02, 1.07, '#3aa0ff', .005, glow=1.2)      # display
+for u in (3.35, 3.5, 3.65):
+    cyl(u, 1.6, 0, .04, .025, '#c9c9c9', axis='Y', seg=8, h=.94)
+for k in range(9):
+    box(2.2 + k * .17, 2.32 + k * .17, .4, 1.5, .27, .75, ['#8a4fb3', '#e01c2a', '#f6d35a', '#2f6db0', '#e08a2e', '#1d1d1d', '#2fbf4a', '#ff4fa0', '#f4f0e2'][k], .01)
+# a doily and a small framed photo on top, the way every 90s living room had it
+cyl(2.9, 1.0, 1.7, 1.71, .5, '#f4f0e2', seg=24, bev=0)
+box(3.35, 3.75, .3, .36, 1.7, 2.1, '#6b4a2b', .02, rot=(-.15, 0, 0))
+box(3.4, 3.7, .36, .38, 1.75, 2.05, '#c9a27a', .005, rot=(-.15, 0, 0))
+finish('mejatv')
+
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_apply=True, export_yup=True,
                           export_materials='EXPORT', export_normals=True, export_texcoords=False,
                           export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=7, export_draco_position_quantization=12, export_draco_normal_quantization=8)
