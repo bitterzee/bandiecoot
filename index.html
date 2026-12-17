@@ -5320,10 +5320,10 @@ function hlLoop(){
       m4.compose(new T.Vector3(x,.07,z),q,new T.Vector3(1,1,1)); HL.marks.setMatrixAt(HL.markN%1400,m4); HL.markN++; }); HL.marks.count=Math.min(1400,HL.markN); HL.marks.instanceMatrix.needsUpdate=true; } }
   HL.dust.forEach(d=>{ if(d.life<=0) return; d.life-=el/1400; d.m.position.x+=d.vx*el/1000; d.m.position.z+=d.vz*el/1000; d.m.position.y+=el/1000*1.2; const s=1.2+(1-d.life)*4.5; d.m.scale.set(s,s,s); d.m.material.opacity=.55*d.life; if(d.life<=0) d.m.visible=false; });
   // chase camera, swinging out when the car slides
-  const cam=HL.cam, back=HL.state==='menu'?16:9+Math.min(3,Math.hypot(c.vx,c.vz)/12), ch=Math.atan2(c.vx,c.vz)*(Math.hypot(c.vx,c.vz)>3?.5:0)+c.h*(Math.hypot(c.vx,c.vz)>3?.5:1), tx=c.x-Math.sin(ch)*back, tz=c.z-Math.cos(ch)*back, ty=HL.state==='menu'?9:3.8+Math.min(1.6,Math.hypot(c.vx,c.vz)/22);
+  const cam=HL.cam, back=HL.state==='menu'?16:15+Math.min(4,Math.hypot(c.vx,c.vz)/10), ch=Math.atan2(c.vx,c.vz)*(Math.hypot(c.vx,c.vz)>3?.5:0)+c.h*(Math.hypot(c.vx,c.vz)>3?.5:1), tx=c.x-Math.sin(ch)*back, tz=c.z-Math.cos(ch)*back, ty=HL.state==='menu'?9:6.5+Math.min(2,Math.hypot(c.vx,c.vz)/20);
   if(HL.state==='menu'){ const a=now*.0001, C=HL.C; cam.position.set(C[0]+Math.cos(a)*120,55,C[1]+Math.sin(a)*120); cam.lookAt(C[0],0,C[1]); }
   else { cam.position.x+=(tx-cam.position.x)*Math.min(1,el/90); cam.position.z+=(tz-cam.position.z)*Math.min(1,el/90); cam.position.y+=(ty-cam.position.y)*Math.min(1,el/200);
-    if(HL.bump>0){ HL.bump-=el/1000; cam.position.y+=(Math.random()-.5)*.3; } cam.lookAt(c.x+Math.sin(c.h)*4,1.2,c.z+Math.cos(c.h)*4); }
+    if(HL.bump>0){ HL.bump-=el/1000; cam.position.y+=(Math.random()-.5)*.3; } cam.lookAt(c.x+Math.sin(c.h)*6,1.4,c.z+Math.cos(c.h)*6); }
   const kmh=Math.hypot(c.vx,c.vz)*3.6, fov=HL.state==='menu'?55:62+Math.min(16,kmh/9); if(Math.abs(cam.fov-fov)>.1){ cam.fov+=(fov-cam.fov)*.1; cam.updateProjectionMatrix(); }
   const sl=$('#hlSpeed'); if(sl) sl.style.opacity=HL.state==='race'?Math.max(0,Math.min(.85,(kmh-90)/50)):0;
   HL.R.render(HL.sc,cam);
