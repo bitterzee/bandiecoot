@@ -4699,7 +4699,7 @@ function k3Build(){
   // user lights: a pendant ceiling lamp
   const Lt=kmLights(room);
   { const cord=new T.Mesh(new T.CylinderGeometry(.03,.03,1.4,8),k3Mat('#222')); cord.position.set(6*RS,9.3,6*RS); root.add(cord);
-    const shade=new T.Mesh(new T.ConeGeometry(.9,.8,32,1,true),k3Toon({color:'#fff1c9',side:T.DoubleSide})); shade.position.set(6*RS,8.3,6*RS); shade.castShadow=true; root.add(shade);
+    const shade=new T.Mesh(new T.ConeGeometry(.9,.8,32,1,true),k3Toon({color:'#fff1c9',side:T.DoubleSide})); shade.position.set(6*RS,8.3,6*RS); shade.castShadow=false; root.add(shade);   // a hanging lamp shade casting a sun shadow onto the furniture looked like a stain
     const bulbM=k3Toon({color:Lt.ceil.c,emissive:Lt.ceil.c,emissiveIntensity:Lt.ceil.on?5*Lt.ceil.p:0}); const bulb=new T.Mesh(new T.SphereGeometry(.22,20,14),bulbM); bulb.position.set(6*RS,8,6*RS); root.add(bulb);
     const L=new T.PointLight(Lt.ceil.c,Lt.ceil.on?140*Lt.ceil.p:0,30,2); L.position.set(6*RS,7.6,6*RS); L.castShadow=K3.hq; L.shadow.mapSize.set(1024,1024); L.shadow.bias=-.002; L.shadow.radius=5; root.add(L);
     K3.L.ceil=L; K3.L.ceilBulb=bulbM; }
