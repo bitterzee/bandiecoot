@@ -5170,11 +5170,11 @@ function hlStep(car,inp,dt){
   let vf=car.vx*fx+car.vz*fz, vr=car.vx*rx+car.vz*rz;
   car.steer+=(inp.s-car.steer)*Math.min(1,dt*(inp.s?16:12));
   const i=hlNear(car), p=T.pts[i], tn=T.tan[i], lat=(car.x-p[0])*tn[1]-(car.z-p[1])*tn[0]; car.off=Math.abs(lat)>HL_W;
-  const top=car.off?19:40, acc=car.off?10:21;
+  const top=car.off?22:50, acc=car.off?12:30;
   if(inp.g) vf+=acc*(1-Math.max(0,vf)/top)*dt; if(inp.b) vf-=(vf>0?22:9)*dt; if(vf<-7) vf=-7;
-  vf-=vf*(car.off?.7:.1)*dt;
-  const grip=inp.h?1.5:(car.off?2.6:4.4); vr*=Math.max(0,1-grip*dt);                       // dirt: the back steps out easily
-  const sp=Math.hypot(vf,vr), yawT=car.steer*(inp.h?2.8:2.2)*Math.min(1,Math.abs(vf)/7)*(1-.35*Math.min(1,Math.abs(vf)/40))*Math.sign(vf||1);
+  vf-=vf*(car.off?.7:.08)*dt;
+  const grip=inp.h?1.6:(car.off?2.8:5.2); vr*=Math.max(0,1-grip*dt);                       // dirt: the back steps out easily
+  const sp=Math.hypot(vf,vr), yawT=car.steer*(inp.h?2.8:2.2)*Math.min(1,Math.abs(vf)/7)*(1-.4*Math.min(1,Math.abs(vf)/50))*Math.sign(vf||1);
   car.w+=(yawT-car.w)*Math.min(1,dt*(inp.h?4:6)); car.h+=car.w*dt;
   if(inp.h&&sp>6) vf*=1-.35*dt;
   car.vx=fx*vf+rx*vr; car.vz=fz*vf+rz*vr; car.x+=car.vx*dt; car.z+=car.vz*dt;
@@ -5250,6 +5250,9 @@ function hlWorld(){
   for(let i=0;i<N;i+=3){ const a=sp.tan[(i-8+N)%N], b=sp.tan[(i+8)%N], curv=a[0]*b[1]-a[1]*b[0]; if(Math.abs(curv)<.04) continue; const side=curv>0?-1:1, p=sp.pts[i], t=sp.tan[i];
     const x=p[0]+t[1]*side*(HL_WALL+.7), z=p[1]-t[0]*side*(HL_WALL+.7); for(let k=0;k<3;k++){ m4.makeTranslation(x,.2+k*.4,z); tyres.setMatrixAt(nt++,m4); }
     m4.makeTranslation(x,1.24,z); band.setMatrixAt(nb,m4); band.setColorAt(nb++,new T.Color(((i/3)|0)%2?'#d23b2b':'#f4f0e2')); }
+  const postG=new T.BoxGeometry(.18,1.1,.18), capG=new T.BoxGeometry(.2,.22,.2), posts=new T.InstancedMesh(postG,new T.MeshStandardMaterial({color:'#f4f0e2',roughness:.6}),900), caps=new T.InstancedMesh(capG,new T.MeshStandardMaterial({color:'#e0241e',emissive:'#5a0806',roughness:.4}),900); let np=0;
+  for(let i=0;i<N;i+=9) for(const sd of [-1,1]){ const p=sp.pts[i], t=sp.tan[i], x=p[0]+t[1]*sd*(HL_W+2.6), z=p[1]-t[0]*sd*(HL_W+2.6); m4.makeTranslation(x,.55,z); posts.setMatrixAt(np,m4); m4.makeTranslation(x,1.0,z); caps.setMatrixAt(np++,m4); }
+  posts.count=caps.count=np; posts.castShadow=true; sc.add(posts,caps);
   tyres.count=nt; band.count=nb; tyres.castShadow=band.castShadow=true; tyres.receiveShadow=true; sc.add(tyres,band);
   // grass tufts along the verges
   const tuftT=hlTex((c,w,h)=>{ c.clearRect(0,0,w,h); for(let i=0;i<46;i++){ const x=w*.1+rnd()*w*.8, hh=h*(.4+rnd()*.6); c.strokeStyle=['#5a7a2a','#7a9a3a','#9aaa4a','#4a6a22'][i%4]; c.lineWidth=2+rnd()*2; c.beginPath(); c.moveTo(x,h); c.quadraticCurveTo(x+(rnd()-.5)*14,h-hh*.6,x+(rnd()-.5)*26,h-hh); c.stroke(); } },128,128,1); tuftT.repeat.set(1,1);
@@ -5336,27 +5339,33 @@ function hlLoop(){
   (HL.crowd||[]).forEach((c,i)=>{ c.position.y=Math.max(0,Math.sin(now*.008+i*1.7))*.12; });
   if(HL.state==='race'){
     HL.acc+=el; const dt=1000/60;
-    while(HL.acc>=dt){ HL.acc-=dt; if(HL.t>=0) hlStep(HL.st,hlInput(),dt/1000); HL.t+=dt;
+    while(HL.acc>=dt){ HL.acc-=dt; if(HL.t>=0){ HL.prev={x:HL.st.x,z:HL.st.z,h:HL.st.h}; hlStep(HL.st,hlInput(),dt/1000); } HL.t+=dt;
       if(HL.t>=0){ HL.step=(HL.step||0)+1; if(HL.step%6===0){ const c=HL.st; HL.rec.push(Math.round(c.x*10),Math.round(c.z*10),Math.round(c.h*1000),Math.round(c.dist*10)); } }
       if(HL.st.lap>=HL.laps){ hlFinish(); break; } }
     if(HL.t<0) HL.step=0;
   }
-  const c=HL.st||hlNewCar(), car=HL.car; car.position.set(c.x,0,c.z); car.rotation.y=c.h; car.userData.wheels.forEach(({piv,w},i)=>{ w.rotation.x+=(c.vx*Math.sin(c.h)+c.vz*Math.cos(c.h))*el/1000/.38*(i%2?-1:1); if(i<2) piv.rotation.y=c.steer*.5; });
+  const c=HL.st||hlNewCar(), car=HL.car, P=HL.state==='race'&&HL.prev?HL.prev:c, al=HL.state==='race'?Math.min(1,HL.acc/(1000/60)):1;
+  const rx=P.x+(c.x-P.x)*al, rz=P.z+(c.z-P.z)*al, rh=P.h+(c.h-P.h)*al, spd=Math.hypot(c.vx,c.vz), wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+  car.position.set(rx,0,rz); car.rotation.y=rh; car.userData.wheels.forEach(({piv,w},i)=>{ w.rotation.x+=(c.vx*Math.sin(c.h)+c.vz*Math.cos(c.h))*el/1000/.38*(i%2?-1:1); if(i<2) piv.rotation.y=c.steer*.5; });
   car.rotation.z=-(c.w||0)*.04;
   (HL.gh||[]).forEach(({r,m})=>{ const g=hlGhostAt(r,Math.max(0,HL.t)); m.position.set(g.x,0,g.z); m.rotation.y=g.h; m.visible=HL.state!=='menu'; });
-  HL.sun.position.set(c.x+HL.sunDir.x*120,HL.sunDir.y*120,c.z+HL.sunDir.z*120); HL.sun.target.position.set(c.x,0,c.z); HL.sun.target.updateMatrixWorld();
+  { const tx0=110/2048, sx=Math.round(rx/tx0)*tx0, sz=Math.round(rz/tx0)*tx0; HL.sun.position.set(sx+HL.sunDir.x*120,HL.sunDir.y*120,sz+HL.sunDir.z*120); HL.sun.target.position.set(sx,0,sz); HL.sun.target.updateMatrixWorld(); }
   // dust and tyre marks while sliding
-  if(HL.state==='race'&&HL.t>0&&(c.driftNow>0||(c.off&&Math.hypot(c.vx,c.vz)>6))){ for(let n=0;n<2;n++){ const d=HL.dust.find(p=>p.life<=0); if(!d) break; const sd=n?.8:-.8; d.life=1; d.m.visible=true; d.m.position.set(c.x-Math.sin(c.h)*1.6+Math.cos(c.h)*sd,.4,c.z-Math.cos(c.h)*1.6-Math.sin(c.h)*sd); d.vx=-c.vx*.12+(Math.random()-.5)*2; d.vz=-c.vz*.12+(Math.random()-.5)*2; }
+  if(HL.state==='race'&&HL.t>0&&(c.driftNow>0||(c.off&&Math.hypot(c.vx,c.vz)>6))){ for(let n=0;n<2;n++){ const d=HL.dust.find(p=>p.life<=0); if(!d) break; const sd=n?.8:-.8; d.life=1; d.m.visible=true; d.m.position.set(rx-Math.sin(rh)*1.6+Math.cos(rh)*sd,.4,rz-Math.cos(rh)*1.6-Math.sin(rh)*sd); d.vx=-c.vx*.12+(Math.random()-.5)*2; d.vz=-c.vz*.12+(Math.random()-.5)*2; }
     if(c.driftNow>0){ const m4=new T.Matrix4(), q=new T.Quaternion().setFromEuler(new T.Euler(-Math.PI/2,0,c.h,'YXZ')); [[.86,-1.3],[-.86,-1.3]].forEach(([ox,oz])=>{ const x=c.x+Math.cos(c.h)*ox+Math.sin(c.h)*oz, z=c.z-Math.sin(c.h)*ox+Math.cos(c.h)*oz;
       m4.compose(new T.Vector3(x,.07,z),q,new T.Vector3(1,1,1)); HL.marks.setMatrixAt(HL.markN%1400,m4); HL.markN++; }); HL.marks.count=Math.min(1400,HL.markN); HL.marks.instanceMatrix.needsUpdate=true; } }
   HL.dust.forEach(d=>{ if(d.life<=0) return; d.life-=el/1400; d.m.position.x+=d.vx*el/1000; d.m.position.z+=d.vz*el/1000; d.m.position.y+=el/1000*1.2; const s=1.2+(1-d.life)*4.5; d.m.scale.set(s,s,s); d.m.material.opacity=.55*d.life; if(d.life<=0) d.m.visible=false; });
   // chase camera, swinging out when the car slides
-  const cam=HL.cam, back=HL.state==='menu'?16:15+Math.min(4,Math.hypot(c.vx,c.vz)/10), ch=c.h+(Math.hypot(c.vx,c.vz)>3?.5*Math.atan2(Math.sin(Math.atan2(c.vx,c.vz)-c.h),Math.cos(Math.atan2(c.vx,c.vz)-c.h)):0), tx=c.x-Math.sin(ch)*back, tz=c.z-Math.cos(ch)*back, ty=HL.state==='menu'?9:6.5+Math.min(2,Math.hypot(c.vx,c.vz)/20);
-  if(HL.state==='menu'){ const a=now*.0001, C=HL.C; cam.position.set(C[0]+Math.cos(a)*120,55,C[1]+Math.sin(a)*120); cam.lookAt(C[0],0,C[1]); }
-  else { cam.position.x+=(tx-cam.position.x)*Math.min(1,el/90); cam.position.z+=(tz-cam.position.z)*Math.min(1,el/90); cam.position.y+=(ty-cam.position.y)*Math.min(1,el/200);
-    if(HL.bump>0){ HL.bump-=el/1000; cam.position.y+=(Math.random()-.5)*.3; } cam.lookAt(c.x+Math.sin(c.h)*6,1.4,c.z+Math.cos(c.h)*6); }
-  const kmh=Math.hypot(c.vx,c.vz)*3.6, fov=HL.state==='menu'?55:62+Math.min(16,kmh/9); if(Math.abs(cam.fov-fov)>.1){ cam.fov+=(fov-cam.fov)*.1; cam.updateProjectionMatrix(); }
-  const sl=$('#hlSpeed'); if(sl) sl.style.opacity=HL.state==='race'?Math.max(0,Math.min(.85,(kmh-90)/50)):0;
+  const cam=HL.cam, dts=Math.min(.1,(el||16)/1000);
+  if(HL.state==='menu'){ HL.camYaw=null; const a=now*.0001, C=HL.C; cam.position.set(C[0]+Math.cos(a)*120,55,C[1]+Math.sin(a)*120); cam.lookAt(C[0],0,C[1]); }
+  else { const want=rh+(spd>4?.45*wrap(Math.atan2(c.vx,c.vz)-rh):0);
+    HL.camYaw=HL.camYaw==null?want:HL.camYaw+wrap(want-HL.camYaw)*(1-Math.exp(-dts*5));
+    const back=14+Math.min(4,spd/12), tx=rx-Math.sin(HL.camYaw)*back, tz=rz-Math.cos(HL.camYaw)*back, ty=5.4+Math.min(1.4,spd/32), kp=1-Math.exp(-dts*12), ky=1-Math.exp(-dts*5);
+    cam.position.x+=(tx-cam.position.x)*kp; cam.position.z+=(tz-cam.position.z)*kp; cam.position.y+=(ty-cam.position.y)*ky;
+    const shake=spd>38?(spd-38)*.004:0; if(HL.bump>0){ HL.bump-=dts; }
+    cam.lookAt(rx+Math.sin(HL.camYaw)*8,1.4+Math.sin(now*.05)*shake+(HL.bump>0?(Math.random()-.5)*.3:0),rz+Math.cos(HL.camYaw)*8); }
+  const kmh=Math.hypot(c.vx,c.vz)*3.6, fov=HL.state==='menu'?55:62+Math.min(22,kmh/8); if(Math.abs(cam.fov-fov)>.05){ cam.fov=isFinite(cam.fov)?cam.fov+(fov-cam.fov)*(1-Math.exp(-(el||16)/1000*4)):fov; cam.updateProjectionMatrix(); }
+  const sl=$('#hlSpeed'); if(sl) sl.style.opacity=HL.state==='race'?Math.max(0,Math.min(.9,(kmh-70)/60)):0;
   HL.R.render(HL.sc,cam);
   if(HL.state!=='menu') hlHud();
 }
@@ -5421,7 +5430,7 @@ const SUZ_PRICE={jendela:400,poster:150,poster2:150,poster3:150,poster4:150,post
   kasur:2000,meja:1200,kursi:600,lemari:1500,rakbuku:1000,tv:1400,komputer:2500,compo:1100,konsol:1600,kaset:150,gitar:1300,drum:1500,ampli:900,kipas:500,tanaman:300,bola:200,karpet:600,lampu:400,lava:500,
   keyboard:1800,majalah:100,kardus:250,speaker:500,vcr:800,stik:300,topi:200,sepatu:450,kaleng:50,pizza:150,skate:500,kerucut:150,globe:350,boneka:400,
   tamagotchi:150,gameboy:900,walkman:600,telepon:400,rubik:100,beker:150,beanbag:800,bmx:1500,yoyo:50,disko:700};
-const SUZ_SIZES=[[14,'Renovasi: kamar 14×14',5000],[16,'Renovasi: kamar 16×16',10000],[18,'Renovasi: kamar 18×18 (kamar raja)',20000]];
+const SUZ_SIZES=[[14,'Renovasi: kamar 14×14 (Kamar akak pasa langang)',5000],[16,'Renovasi: kamar 16×16 (Kamar akak pasar kodim)',10000],[18,'Renovasi: kamar 18×18 (Kamar akak dipo)',20000]];
 const SUZ_DEPT=[['Renovasi',SUZ_SIZES.map(z=>'size'+z[0])],['Baru! 90-an',['gameboy','walkman','tamagotchi','telepon','beker','disko','beanbag','bmx','rubik','yoyo','dart']],['Mebel',['kasur','meja','kursi','lemari','rakbuku','karpet','beanbag']],['Elektronik',['tv','komputer','konsol','gameboy','walkman','tamagotchi','telepon','beker','vcr','stik','compo','speaker','kipas','lampu','lava','disko']],
   ['Alat musik',['gitar','drum','ampli','keyboard','kaset']],['Hiasan dinding',['jendela','kerai','neon','ring','poster','poster2','poster3','poster4','poster5','fotoband','rakvcd','rakdinding','jam','kalender','bendera','stiker','punk','dart']],
   ['Pernak-pernik',['tanaman','bola','globe','boneka','rubik','yoyo','bmx','topi','sepatu','skate','kerucut','majalah','kardus','kaleng','pizza']]];
