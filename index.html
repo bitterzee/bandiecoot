@@ -5208,11 +5208,11 @@ function hlStep(car,inp,dt){
   if(Math.abs(lat)>HL_WALL){ const s=Math.sign(lat), nx=tn[1]*s, nz=-tn[0]*s; car.x-=nx*(Math.abs(lat)-HL_WALL); car.z-=nz*(Math.abs(lat)-HL_WALL); // tyre wall
     const vn=car.vx*nx+car.vz*nz; if(vn>0){ car.vx-=1.5*vn*nx; car.vz-=1.5*vn*nz; car.vx*=.7; car.vz*=.7; HL.bump=.25; } }
   { const N=T.N, ni0=hlNear(car), gy=hlRoadY(ni0,car.x,car.z), Y=k=>T.y[(ni0+k+N)%N], va=car.vx*tn[0]+car.vz*tn[1];
-    const slope=(Y(3)-Y(-3))/6, kap=(Y(4)-2*Y(0)+Y(-4))/16, gv=slope*va, G=26;   // smooth slope and curvature of the road, ~1 m samples
+    const slope=(Y(3)-Y(-3))/6, kap=(Y(4)-2*Y(0)+Y(-4))/16, gv=slope*va, G=26, GA=18;   // smooth slope and curvature of the road, ~1 m samples
     if(car.y==null) car.y=gy; car.vy=car.vy||0;
-    if(car.air){ car.vy-=G*dt; car.y+=car.vy*dt; if(car.airT>.1) car.pitch+=(-.12-car.pitch)*dt*1.2; car.airT=(car.airT||0)+dt;
+    if(car.air){ car.vy-=GA*dt; car.y+=car.vy*dt; if(car.airT>.1) car.pitch+=((car.vy>0?.08:-.18)-car.pitch)*dt*1.4; car.airT=(car.airT||0)+dt;
       if(car.y<=gy){ car.land=car.airT>.12?Math.min(1,Math.max(0,(gv-car.vy)/12)):0; car.y=gy; car.air=false; car.vy=gv; } }
-    else if(va*va*-kap>G*1.1&&Math.abs(va)>16){ car.air=true; car.airT=0; car.vy=gv; car.y=gy; }    // fast over a crest: lift off
+    else if(va*va*-kap>G*1.1&&Math.abs(va)>16){ car.air=true; car.airT=0; car.vy=Math.max(gv,0)+Math.abs(va)*.06; car.y=gy; }    // fast over a crest: lift off
     else { car.y=gy; car.vy=gv; car.pitch=Math.atan(slope*Math.sign(va||1)); } }
   car.slip=Math.atan2(Math.abs(vr),Math.abs(vf)+.01);
   car.driftNow=sp>10&&car.slip>.2&&!car.off&&!car.air?sp*car.slip:0; car.drift+=car.driftNow*dt*10;
@@ -5424,7 +5424,9 @@ function hlLoop(){
   if((c.wet||0)>.95&&!HL.wasWet&&spd>8) fx(['SPLASH!','BYUR!'][Math.floor(Math.random()*2)]); HL.wasWet=(c.wet||0)>.95;
   car.rotation.z=-(c.w||0)*.04;
   (HL.gh||[]).forEach(({r,m})=>{ const g=hlGhostAt(r,Math.max(0,HL.t)), gi=hlNear({idx:m.userData.idx??HL.sp.N-6,x:g.x,z:g.z}); m.userData.idx=gi; m.position.set(g.x,hlRoadY(gi,g.x,g.z),g.z); m.rotation.y=g.h; m.visible=HL.state!=='menu'; });
-  { const tx0=110/1024, sx=Math.round(rx/tx0)*tx0, sz=Math.round(rz/tx0)*tx0; HL.sun.position.set(sx+HL.sunDir.x*120,ry+HL.sunDir.y*120,sz+HL.sunDir.z*120); HL.sun.target.position.set(sx,ry,sz); HL.sun.target.updateMatrixWorld(); }
+  { const T3=HL.T, D=HL.sunDir, R=HL.lsR||(HL.lsR=new T3.Vector3(0,1,0).cross(D).normalize()), U=HL.lsU||(HL.lsU=D.clone().cross(R).normalize()), tx0=110/1024;
+    const p=new T3.Vector3(rx,ry,rz), a=Math.round(p.dot(R)/tx0)*tx0, b=Math.round(p.dot(U)/tx0)*tx0, c3=p.dot(D);   // whole shadow texels across the light's view: no swimming
+    const q=R.clone().multiplyScalar(a).addScaledVector(U,b).addScaledVector(D,c3); HL.sun.target.position.copy(q); HL.sun.position.copy(q).addScaledVector(D,120); HL.sun.target.updateMatrixWorld(); }
   // dust and tyre marks while sliding
   const splash=c.wet>.6&&spd>5;
   if(HL.state==='race'&&HL.t>0&&!c.air&&(splash||c.driftNow>0||(c.off&&Math.hypot(c.vx,c.vz)>6))){ for(let n=0;n<(splash?4:2);n++){ const d=HL.dust.find(p=>p.life<=0); if(!d) break; const sd=n%2?.8:-.8; d.life=1; d.m.visible=true; d.m.material.color.set(splash?'#bfe3ff':'#ffffff'); d.vy=splash?3+Math.random()*3:1.2; d.m.position.set(rx-Math.sin(rh)*1.6+Math.cos(rh)*sd,ry+.4,rz-Math.cos(rh)*1.6-Math.sin(rh)*sd); d.vx=-c.vx*.12+(Math.random()-.5)*2; d.vz=-c.vz*.12+(Math.random()-.5)*2; }
@@ -5444,7 +5446,7 @@ function hlLoop(){
     cam.lookAt(rx+Math.sin(HL.camYaw)*8,ry+1.4+Math.sin(now*.05)*shake+(HL.bump>0?(Math.random()-.5)*.3:0),rz+Math.cos(HL.camYaw)*8); }
   const kmh=Math.hypot(c.vx,c.vz)*3.6, fov=HL.state==='menu'?55:62+Math.min(22,kmh/8); if(Math.abs(cam.fov-fov)>.05){ cam.fov=isFinite(cam.fov)?cam.fov+(fov-cam.fov)*(1-Math.exp(-(el||16)/1000*4)):fov; cam.updateProjectionMatrix(); }
   const sl=$('#hlSpeed'); if(sl) sl.style.opacity=HL.state==='race'?Math.max(0,Math.min(.9,(kmh-70)/60)):0;
-  HL.fr=(HL.fr||0)+1; HL.R.shadowMap.needsUpdate=HL.fr%2===0||HL.state!=='race'; HL.R.render(HL.sc,cam);
+  HL.fr=(HL.fr||0)+1; HL.R.shadowMap.needsUpdate=true; HL.R.render(HL.sc,cam);
   if(HL.state!=='menu'&&HL.fr%2===0) hlHud();
 }
 function hlHud(){
