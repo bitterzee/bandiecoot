@@ -254,6 +254,64 @@ for i in range(12):                                                       # a sm
         rod((u + .2, v, 1.4), (u + .35, v, 1.95), .05, '#b07a4a', seg=6)   # someone waving
 finish('crowd')
 
+# ---------------- Roembstock: festival stage with the band's gear and all seven on it (the big sign is drawn in the app) ----------------
+BLK, TRUSS = '#1a1a1c', '#9aa0a6'
+box(-7.5, 7.5, -4.5, 4.5, -3.0, 1.2, '#2a2a2e', .04)                       # deck block, deep enough to sit into a slope
+box(-7.6, 7.6, 4.42, 4.6, -3.0, 1.2, '#c8141e', .02)                       # red front skirt
+box(-7.5, 7.5, -4.5, 4.5, 1.2, 1.32, '#8a5a30', .02)                       # plank floor
+for u in (-7.2, 7.2):
+    for v in (-4.2, 4.2):
+        box(u - .18, u + .18, v - .18, v + .18, 1.3, 8.2, TRUSS, .02)       # truss towers
+    box(u - .2, u + .2, -4.2, 4.2, 8.0, 8.5, TRUSS, .03)
+for v in (-4.2, 4.2):
+    box(-7.5, 7.5, v - .2, v + .2, 8.0, 8.5, TRUSS, .03)
+box(-7.9, 7.9, -4.9, 4.9, 8.5, 8.75, '#1d1d1d', .03)                       # roof
+box(-7.0, 7.0, -4.32, -4.22, 1.3, 8.0, '#20264a', .01)                     # backdrop
+LAMPS = ['#ff3b30', '#ffd60a', '#34c759', '#0a84ff', '#ff9f0a', '#bf5af2', '#ff375f']
+for i in range(7):
+    sph(-6 + i * 2, 4.2, 7.8, .24, LAMPS[i], glow=2.2, seg=10)             # stage lights on the front truss
+for u in (-6.3, 6.3):                                                       # PA stacks
+    for k in range(3):
+        z = 1.32 + k * 1.25
+        box(u - .7, u + .7, 2.7, 3.8, z, z + 1.2, BLK, .04)
+        cyl(u, 3.8, 0, .06, .42, '#4a4a50', axis='Y', seg=12, h=z + .6)
+box(-1.7, 1.7, -3.7, -1.3, 1.32, 1.7, BLK, .03)                            # drum riser
+cyl(0, -1.9, 0, .5, .55, '#c8141e', axis='Y', seg=14, h=2.28)              # kick
+cyl(0, -1.62, 0, .03, .5, '#f4f0e2', axis='Y', seg=14, h=2.28)
+cyl(-.45, -2.2, 2.85, 3.1, .24, '#c8141e', seg=12); cyl(.45, -2.2, 2.85, 3.1, .26, '#c8141e', seg=12)
+cyl(-.95, -2.3, 2.4, 2.56, .28, '#dddddd', seg=12); cyl(1.05, -2.5, 1.95, 2.5, .34, '#c8141e', seg=12)
+for u, z, r in ((-1.35, 3.25, .4), (1.4, 3.4, .46), (-1.5, 2.75, .3)):
+    rod((u, -2.9, 1.7), (u, -2.9, z), .025, '#bbbbbb', seg=6)
+    cyl(u, -2.9, z, z + .025, r, '#d9b45a', seg=14, bev=0)
+for u in (-4.6, -3.2, 3.2):                                                 # amps
+    box(u - .6, u + .6, -3.6, -2.9, 1.32, 2.6, BLK, .04)
+    box(u - .5, u + .5, -2.92, -2.88, 1.45, 2.2, '#6a5a44', .01)
+for u in (-2.6, 0, 2.6):                                                    # wedges and mic stands
+    box(u - .5, u + .5, 3.3, 4.0, 1.32, 1.72, BLK, .06)
+    rod((u, 2.7, 1.32), (u, 2.7, 2.85), .025, '#bbbbbb', seg=6)
+    sph(u, 2.7, 2.9, .07, '#333333', seg=8)
+box(4.6, 6.0, -.7, -.2, 2.25, 2.36, '#f4f0e2', .02)                         # keyboard
+for u in (4.75, 5.85):
+    rod((u, -.45, 1.32), (u, -.45, 2.25), .03, '#444444', seg=6)
+
+def member(u, v, z, shirt, axe=None, arm=False):
+    rod((u, v, z), (u, v, z + .9), .13, '#2a2a2e', seg=8)
+    rod((u, v, z + .9), (u, v, z + 1.45), .22, shirt, seg=10)
+    sph(u, v, z + 1.68, .17, '#b07a4a', seg=10)
+    if axe:                                                                 # guitar or bass slung across
+        box(u - .3, u + .12, v + .2, v + .28, z + .95, z + 1.3, axe, .05)
+        rod((u + .1, v + .24, z + 1.15), (u + .75, v + .24, z + 1.5), .03, '#3a2a1a', seg=6)
+    if arm:
+        rod((u + .2, v, z + 1.4), (u + .38, v, z + 2.0), .05, '#b07a4a', seg=6)
+member(0, 2.3, 1.32, '#c8302a', arm=True)                                   # vocals
+member(-2.6, 2.1, 1.32, '#2f5fa8', axe='#e2c44c')                           # guitar
+member(2.6, 2.1, 1.32, '#f4f0e2', axe='#c8141e')                            # bass
+member(-4.9, .6, 1.32, '#2f8f45', axe='#16161a')                            # second guitar
+member(0, -3.1, 1.5, '#e08a2e', arm=True)                                   # drums
+member(5.3, -1.0, 1.32, '#8a4fb3')                                          # keys
+member(3.9, 1.0, 1.32, '#e2c44c', arm=True)                                 # backing vocals
+finish('stage')
+
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_apply=True, export_yup=True,
                           export_materials='EXPORT', export_normals=True, export_texcoords=False)
 print('EXPORTED', OUT)

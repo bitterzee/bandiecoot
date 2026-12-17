@@ -5446,7 +5446,11 @@ function hlWorld(){
   const trees=[],palms=[],bushes=[];
   for(let k=0;k<2600;k++){ const x=C[0]-330+rnd()*660, z=C[1]-330+rnd()*660; if(Math.hypot(x-H[0],z-H[1])<26) continue; if(!hlOffTrack(x,z,HL_WALL+5)) continue;
     const r=rnd(), near=!hlOffTrack(x,z,70); if(r<.5&&trees.length<420) trees.push({x,z,s:.8+rnd()*.7,r:rnd()*6}); else if(r<.68&&palms.length<160) palms.push({x,z,s:.9+rnd()*.5,r:rnd()*6}); else if(near&&bushes.length<260) bushes.push({x,z,s:.7+rnd()*1.1,r:rnd()*6}); }
-  hlScatter('tree_rubber',trees); hlScatter('tree_palm',palms); hlScatter('bush',bushes);
+  // stage spot: straight ahead at the end of the first straight, outside the first bend, facing the cars driving at it
+  let sgI=40; { const ang=(a,b)=>Math.abs(Math.atan2(a[0]*b[1]-a[1]*b[0],a[0]*b[0]+a[1]*b[1])); while(sgI<N/2&&ang(sp.tan[sgI],sp.tan[sgI-30])<.5) sgI++; }
+  const sgT=sp.tan[sgI-30], sgB=sp.pts[sgI-12]; let sgD=HL_WALL+16; while(sgD<90&&!hlOffTrack(sgB[0]+sgT[0]*sgD,sgB[1]+sgT[1]*sgD,HL_WALL+11)) sgD+=3;
+  const sgX=sgB[0]+sgT[0]*sgD, sgZ=sgB[1]+sgT[1]*sgD, sgFar=o=>Math.hypot(o.x-sgX,o.z-sgZ)>24&&!(Math.abs((o.x-sgX)*sgT[1]-(o.z-sgZ)*sgT[0])<11&&(o.x-sgX)*sgT[0]+(o.z-sgZ)*sgT[1]<0&&(o.x-sgX)*sgT[0]+(o.z-sgZ)*sgT[1]>-70);   // and nothing growing in the sight line
+  hlScatter('tree_rubber',trees.filter(sgFar)); hlScatter('tree_palm',palms.filter(sgFar)); hlScatter('bush',bushes.filter(sgFar));
   // camp life past the trees: houses, two nodding pump jacks, spectators by the start, sponsor boards
   const clear=(x,z,m)=>{ let k=0; while(!hlOffTrack(x,z,m)&&k++<60){ const dx=x-C[0], dz=z-C[1], l=Math.hypot(dx,dz)||1; x+=dx/l*4; z+=dz/l*4; } return [x,z]; };
   hlScatter('house',[[-125,10,.5],[-130,60,.5],[-120,115,1.9],[150,150,-.8],[175,95,-.8]].map(([x,z,r])=>{ const [px,pz]=clear(C[0]+x,C[1]+z,HL_WALL+16); return {x:px,z:pz,s:1,r}; }));
@@ -5454,6 +5458,16 @@ function hlWorld(){
     const beam=hlModel('pj_beam'); beam.position.set(0,4.2,0); b.add(beam); const cr=hlModel('pj_crank'); cr.position.set(0,1.6,-2.8); b.add(cr); return {beam,cr}; }).filter(Boolean);
   const s0=sp.pts[0], t0=sp.tan[0], nx0=t0[1], nz0=-t0[0], yaw0=Math.atan2(t0[0],t0[1]);
   [[-1,8],[-1,-8],[1,0]].forEach(([sd,along])=>{ const cr=hlModel('crowd'); if(!cr) return; cr.position.set(s0[0]+nx0*sd*(HL_WALL+4)+t0[0]*along,0,s0[1]+nz0*sd*(HL_WALL+4)+t0[1]*along); cr.rotation.y=yaw0+(sd>0?-Math.PI/2:Math.PI/2); sc.add(cr); HL.crowd=(HL.crowd||[]).concat(cr); });
+  // Roembstock: the band's festival stage with a big sign over the front, and a crowd facing it
+  { const st=hlModel('stage'); if(st){ const ry=Math.atan2(-sgT[0],-sgT[1]), g=new T.Group(); g.position.set(sgX,0,sgZ); g.rotation.y=ry; g.add(st);
+      const sign=hlTex((c,w,h)=>{ c.fillStyle='#ffd60a'; c.fillRect(0,0,w,h); c.fillStyle='#e0241e'; c.beginPath(); for(let k=0;k<=24;k++){ const x=k/24*w; c.lineTo(x,k%2?h*.06:0); } c.lineTo(w,h); for(let k=24;k>=0;k--){ const x=k/24*w; c.lineTo(x,k%2?h*.94:h); } c.fill();
+          c.fillStyle='#ffd60a'; c.fillRect(w*.02,h*.1,w*.96,h*.8); c.font=`400 ${h*.66}px Bangers, Anton, Impact, sans-serif`; c.textAlign='center'; c.textBaseline='middle'; c.lineJoin='round';
+          c.fillStyle='#16090c'; c.fillText('ROEMBSTOCK',w/2+h*.035,h*.55+h*.035,w*.9); c.lineWidth=h*.07; c.strokeStyle='#16090c'; c.strokeText('ROEMBSTOCK',w/2,h*.55,w*.9); c.fillStyle='#e0241e'; c.fillText('ROEMBSTOCK',w/2,h*.55,w*.9); },1024,256,1);
+      sign.repeat.set(1,1); const dark=new T.MeshStandardMaterial({color:'#16090c'}), sm=new T.Mesh(new T.BoxGeometry(15.6,3.9,.3),[dark,dark,dark,dark,new T.MeshStandardMaterial({map:sign,roughness:.6}),dark]); sm.position.set(0,10.7,4.6); sm.castShadow=true; g.add(sm);
+      const sk=hlTex((c,w,h)=>{ c.fillStyle='#16090c'; c.fillRect(0,0,w,h); c.fillStyle='#ffd60a'; c.font=`400 ${h*.6}px Anton, Impact, sans-serif`; c.textAlign='center'; c.textBaseline='middle'; c.fillText('BANDIECOOT LIVE · RUMBAI · TETAP SOLID',w/2,h*.55,w*.94); },1024,96,1);
+      sk.repeat.set(1,1); const km=new T.Mesh(new T.PlaneGeometry(14.6,1.0),new T.MeshStandardMaterial({map:sk,roughness:.7})); km.position.set(0,.62,4.62); km.userData.noInk=true; g.add(km);
+      sc.add(g);
+      [[-4.5,9],[1,10.5],[5.5,9],[-1.5,13.5]].forEach(([a,b])=>{ const cr=hlModel('crowd'); if(!cr) return; cr.position.set(sgX+Math.cos(ry)*a+Math.sin(ry)*b,0,sgZ-Math.sin(ry)*a+Math.cos(ry)*b); cr.rotation.y=ry+Math.PI; sc.add(cr); HL.crowd=(HL.crowd||[]).concat(cr); }); } }
   const fl=hlModel('flag'); if(fl){ fl.position.set(s0[0]+nx0*(HL_W+3),0,s0[1]+nz0*(HL_W+3)); fl.rotation.y=yaw0; sc.add(fl); }
   const boards=['BANDIECOOT','MIE PANGSIT PAKDE','TETAP SOLID','SCARLET STUDIO','DESTRUCTION HIP CORE','ANGKATAN 2004'], bcol=['#c8102e','#2f5fa8','#f6d35a','#1d1d1d','#2f8f45','#8a4fb3'];
   for(let k=0;k<6;k++){ const i=Math.floor((k+.5)/6*N), p=sp.pts[i], t=sp.tan[i], a=sp.tan[(i-8+N)%N], b=sp.tan[(i+8)%N], curv=a[0]*b[1]-a[1]*b[0], sd=curv>0?1:-1;
