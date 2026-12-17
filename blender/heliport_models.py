@@ -2,7 +2,7 @@
 
 Reuses the helpers from kamar_models.py (box, cyl, sph, rod, slab, finish; colours in material names).
 Frame: X = across (u), -Y = forward (v), Z = up, metres. In three.js that is x, y-up, +z forward.
-Objects: vitara, wheel, pj_base, pj_beam, pj_crank, heli, heli_rotor, heli_tail, tree_rubber, tree_palm,
+Objects: vitara, timor, kijang, wheel, pj_base, pj_beam, pj_crank, heli, heli_rotor, heli_tail, tree_rubber, tree_palm,
 bush, house, flag, crowd.
 """
 import bpy, math, sys, os
@@ -62,6 +62,95 @@ _fin(bpy.context.object, RED, 0, .03)                                   # its co
 for u in (-.55, .55):                                                   # mud flaps
     box(u - .14, u + .14, -1.82, -1.78, .14, .42, BLK, .01)
 finish('vitara')
+
+def side(pts, u0, u1, col, bev=.04, samples=8, glow=0):
+    """Closed Catmull-Rom outline in the side view (v forward, z up), extruded across from u0 to u1."""
+    import bmesh
+    n = len(pts); out = []
+    for i in range(n):
+        p0, p1, p2, p3 = pts[i - 1], pts[i], pts[(i + 1) % n], pts[(i + 2) % n]
+        for k in range(samples):
+            t = k / samples; t2, t3 = t * t, t * t * t
+            out.append(tuple(.5 * ((2 * p1[j]) + (-p0[j] + p2[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t2 + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t3) for j in (0, 1)))
+    me = bpy.data.meshes.new('side'); bm = bmesh.new()
+    a = [bm.verts.new((u0, -v, z)) for v, z in out]; b = [bm.verts.new((u1, -v, z)) for v, z in out]
+    bm.faces.new(a); bm.faces.new(b[::-1]); m = len(out)
+    for i in range(m):
+        bm.faces.new((a[i], b[i], b[(i + 1) % m], a[(i + 1) % m]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
+    o = bpy.data.objects.new('side', me); bpy.context.collection.objects.link(o)
+    for f in o.data.polygons:
+        f.use_smooth = len(f.vertices) == 4
+    if bev:
+        md = o.modifiers.new('bev', 'BEVEL'); md.width = bev; md.segments = 3; md.limit_method = 'ANGLE'; md.angle_limit = math.radians(35); md.harden_normals = True
+        with bpy.context.temp_override(object=o, active_object=o):
+            bpy.ops.object.modifier_apply(modifier=md.name)
+    o.data.materials.append(mat(col, glow)); PARTS.append(o); return o
+
+# ---------------- blue late-90s Timor S515 sedan (Sephia shape), 4.36 m, wheels at v ±1.25, u ±.76 ----------------
+TBLUE, TBLUE_D = '#1f4fb0', '#143680'
+side([(-2.17, .3), (-2.2, .66), (-2.12, .9), (-1.3, .97), (1.0, .98), (2.04, .9), (2.2, .68), (2.17, .3)], -.83, .83, TBLUE, .06)   # body to the belt line
+side([(-1.3, .93), (-.98, 1.34), (.28, 1.38), (1.02, .93)], -.79, .79, GLASS, .03)                                                   # glasshouse, raked screens
+side([(-1.0, 1.3), (-.9, 1.4), (.26, 1.42), (.42, 1.3)], -.8, .8, TBLUE, .03)                                                       # roof skin over the glass top
+for v in (-1.25, 1.26):                                                                                                               # dark wheel wells
+    for u in (-.84, .84):
+        arch(u, v, .32, .4, .045, '#1a1a1a')
+box(-.86, .86, -2.2, 2.2, .26, .42, '#2a2a2a', .05)                                                                                  # bumper line / sills
+box(-.85, .85, 2.06, 2.2, .3, .54, TBLUE, .08)                                                                                        # body-colour front bumper
+box(-.42, .42, 2.16, 2.21, .6, .76, '#1a1a1a', .02)                                                                                   # slim grille
+box(-.09, .09, 2.2, 2.23, .62, .74, CHROME, .01)                                                                                      # badge
+for u in (-.62, .62):
+    box(u - .22, u + .2, 2.08, 2.17, .62, .78, '#fff7d0', .03, glow=1.4)                                                             # wrap headlights
+    box(u - .24, u + .22, -2.2, -2.14, .64, .84, '#ff2a2a', .02, glow=.8)                                                             # wide tail lamps
+    box(u - .2, u + .2, 2.17, 2.2, .38, .44, '#ffb020', .01, glow=.6)                                                                 # fog/indicators
+box(-.3, .3, -2.21, -2.17, .5, .62, '#f4f0e2', .01)                                                                                    # plate
+for v in (-.2, .9):
+    for u in (-.835, .835):
+        box(u - .004, u + .004, v - .006, v + .006, .42, .95, '#0e2050', 0)                                                           # door cuts
+for v in (-.6, .45):
+    for u in (-.84, .84):
+        box(u - .012, u + .012, v - .09, v + .09, .84, .88, CHROME, 0)                                                                # handles
+for u in (-.87, .87):
+    box(u - .06, u + .06, .82, .96, 1.0, 1.1, TBLUE_D, .02)                                                                           # mirrors
+box(-.5, .5, -2.12, -1.98, .96, 1.02, TBLUE_D, .02)                                                                                   # little boot spoiler lip
+finish('timor')
+
+# ---------------- early-90s Toyota Kijang (boxy MPV), 4.3 m, wheels at v 1.38 / -1.05, u ±.76 ----------------
+KCREAM, KSTRIPE, KGREY = '#e4dcc2', '#8a3a1c', '#5a5a5e'
+box(-.84, .84, -2.08, 2.12, .4, 1.06, KCREAM, .07)                                                                                    # flat-sided body
+side([(1.5, 1.04), (2.1, .98), (2.12, 1.08), (1.55, 1.14)], -.82, .82, KCREAM, .02)                                                   # short sloping bonnet
+box(-.8, .8, -2.04, 1.5, 1.04, 1.68, GLASS, .04)                                                                                       # tall upright glass
+box(-.83, .83, -2.08, 1.48, 1.66, 1.82, KCREAM, .05)                                                                                    # flat roof
+for v0, v1 in ((1.36, 1.5), (.25, .35), (-.85, -.75), (-2.06, -1.9)):                                                                  # square pillars
+    for u in (-.815, .815):
+        box(u - .02, u + .02, v0, v1, 1.04, 1.68, KCREAM, .01)
+for z0, z1 in ((.78, .84), (.88, .9)):                                                                                                  # two-tone side stripes
+    for u in (-.845, .845):
+        box(u - .006, u + .006, -2.06, 2.1, z0, z1, KSTRIPE, 0)
+box(-.86, .86, -2.1, 2.14, .32, .5, KGREY, .03)                                                                                          # lower trim
+box(-.9, .9, 2.12, 2.3, .34, .54, CHROME, .05)                                                                                            # chrome front bumper
+box(-.9, .9, -2.26, -2.08, .34, .54, CHROME, .05)                                                                                        # chrome rear bumper
+box(-.56, .56, 2.11, 2.15, .62, .96, '#1c1c1c', .02)                                                                                     # grille
+for z in (.68, .76, .84, .92):
+    box(-.54, .54, 2.14, 2.16, z, z + .02, CHROME, 0)
+box(-.14, .14, 2.15, 2.17, .74, .86, '#d32b2b', .01)                                                                                     # badge
+for u in (-.68, .68):
+    box(u - .12, u + .12, 2.1, 2.16, .66, .92, '#fff7d0', .02, glow=1.4)                                                                  # square headlamps
+    box(u - .08, u + .08, -2.1, -2.06, .62, .98, '#ff2a2a', .02, glow=.8)                                                                 # tall tail lamps
+box(-.34, .34, -2.11, -2.07, .66, .8, '#f4f0e2', .01)                                                                                     # plate
+for v in (-.8, .3, 1.42):
+    for u in (-.845, .845):
+        box(u - .004, u + .004, v - .006, v + .006, .5, 1.04, '#6e6650', 0)                                                             # door cuts
+for u in (-.9, .9):
+    box(u - .06, u + .06, 1.36, 1.5, 1.08, 1.24, '#1c1c1c', .02)                                                                          # mirrors
+for u in (-.66, .66):
+    box(u - .03, u + .03, -1.9, 1.2, 1.82, 1.88, '#2a2a2a', .01)                                                                          # roof rack rails
+for v in (-1.4, -.4, .6):
+    box(-.66, .66, v - .03, v + .03, 1.84, 1.9, '#2a2a2a', .01)
+for v in (-1.05, 1.38):                                                                                                                   # wheel arches
+    for u in (-.85, .85):
+        arch(u, v, .4, .46, .05, KGREY)
+finish('kijang')
 
 # wheel: tyre with a silver five-spoke rim, axle along X, centred at the origin
 bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=.38, depth=.27, rotation=(0, math.pi / 2, 0))
