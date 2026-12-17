@@ -505,6 +505,15 @@ nav.tabs .snav button.sel{background:var(--paper);color:#111;border-color:var(--
 .cn small{display:block;font-family:'Space Mono',monospace;text-transform:none;letter-spacing:0;font-size:10px;color:#cfd2ef}
 .cday{align-self:center;font-size:10px;color:#8a8476;margin:4px 0}
 .chatIn{display:flex;gap:8px;margin:10px 0 0}
+.atCard{display:block;width:100%;text-align:left;background:#fff8ea;border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:10px 12px;margin:0 0 10px;font:inherit;color:var(--ink);cursor:pointer}
+.atCard b{display:block;font-family:Anton,Impact,sans-serif;font-weight:400;font-size:19px;letter-spacing:.5px;text-transform:uppercase;color:var(--navy)}
+.atCard small{display:block;font-size:11px;color:#7a7466;margin-top:3px}
+.atHead{display:flex;align-items:center;gap:10px;margin:0 0 8px}.atHead b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:20px;letter-spacing:.5px;text-transform:uppercase;color:var(--navy);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cm.ai{align-self:flex-start;max-width:92%;background:#eef0ff;border-color:var(--navy);box-shadow:3px 3px 0 var(--navy)}.cm.ai b{color:#c8141e}
+.cm.ai img{display:block;width:100%;max-width:300px;margin:8px 0 2px;background:#fff;border:2px solid var(--ink)}
+.cm.wait{font-style:italic;color:#7a7466}
+.atAsk{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.atAsk .ask{background:var(--navy);color:var(--mustard)}
+.atChips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
 .chatIn textarea{flex:1;height:46px;min-height:46px;max-height:120px;resize:none;font-family:'Space Mono',monospace;font-size:15px;padding:10px;border:2px solid var(--ink);background:#fff8ea;border-radius:2px}
 .tekakRow{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0;align-items:center}
 .tekakRow button{font-size:13px;padding:6px 9px}
@@ -676,6 +685,7 @@ body.ktNoScroll{overflow:hidden}
     </div>
     <div class="snav" data-g="ngobrol" hidden>
       <button id="tabCitoBtn">Cito Bongak<span class="nbadge" id="chatBadge" hidden></span></button>
+      <button id="tabAtelierBtn">Atelier</button>
       <button id="tabJamesBtn">Jamesbon</button>
     </div>
   </nav>
@@ -804,6 +814,16 @@ body.ktNoScroll{overflow:hidden}
       </div>
       <div class="tekakRow" id="tekakRow"></div>
       <div class="msg" id="chatMsg"></div>
+    </div>
+  </section>
+
+  <section id="tabAtelier" hidden>
+    <div class="panel">
+      <span class="tape corner">ruang ide</span>
+      <h2>Atelier</h2>
+      <p class="sub">Mesin ide merch Bandiecoot. Kalian yang bahas, Claude bantu merapikan: merangkum, kasih pilihan, nanya yang belum kejawab, sampai jadi brief buat tukang sablon.</p>
+      <div id="atBody"></div>
+      <div class="msg" id="atMsg"></div>
     </div>
   </section>
 
@@ -3380,7 +3400,8 @@ const COLLS={
   room:{get:()=>S.rooms||{}, set:m=>{ S.rooms=m; }},
   track:{get:()=>S.tracks||{}, set:m=>{ S.tracks=m; }},
   placepic:{get:()=>S.ppics||{}, set:m=>{ S.ppics=m; }},
-  chat:{get:()=>S.chat||{}, set:m=>{ S.chat=m; }}
+  chat:{get:()=>S.chat||{}, set:m=>{ S.chat=m; }},
+  atelier:{get:()=>S.atelier||{}, set:m=>{ S.atelier=m; }}
 };
 function snapOf(c){ const o={}; for(const [id,v] of Object.entries(COLLS[c].get())) o[id]=JSON.stringify(v); return o; }
 async function pullAll(){
@@ -3444,6 +3465,7 @@ async function refreshAfterRemote(){
   if(t==='tamiya'&&cs.has('tamiya')&&!TAM.running&&document.activeElement!==$('#tmNick')) renderTamiya();
   if(t==='kuis'&&(cs.has('quiz')||cs.has('quizres'))&&!QZ.play) renderKuis();
   if(cs.has('chat')){ if(t==='cito') renderCito(); else chatBadge(); }
+  if(t==='atelier'&&cs.has('atelier')) renderAtelier();
 }
 
 // photos: storage paths under the private "media" bucket, cached on the device
@@ -3923,6 +3945,66 @@ $('#kuisBox').addEventListener('click',e=>{
   else if(t.dataset.qrev){ QZ.review=t.dataset.qrev; renderKuis(); window.scrollTo({top:0}); }
   else if(t.id==='qzBack'){ QZ.review=null; renderKuis(); }
 });
+
+/* =================== ATELIER: merch idea room with Claude as facilitator =================== */
+if(!S.atelier) S.atelier={};
+const AT={th:null,busy:false,drawn:false};
+const AT_STARTERS=['Kaos reuni Bandiecoot','Topi & patch Destruction Hip Core','Stiker, tote bag, pernak-pernik'];
+const atId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const atThreads=()=>Object.entries(S.atelier||{}).filter(([,v])=>v.k==='t').map(([id,v])=>Object.assign({id},v));
+const atMsgs=th=>Object.entries(S.atelier||{}).filter(([,v])=>v.k==='m'&&v.th===th).map(([id,v])=>Object.assign({id},v)).sort((a,b)=>String(a.at).localeCompare(String(b.at)));
+function atNew(title){ title=String(title||'').trim().slice(0,80); if(!title) return; const id=atId('t'); S.atelier[id]={k:'t',title,by:chatMe(),at:new Date().toISOString()}; save(); AT.th=id; AT.drawn=false; renderAtelier(); }
+function atPost(o){ const id=atId('m'); S.atelier[id]=Object.assign({k:'m',th:AT.th,by:chatMe(),at:new Date().toISOString()},o); save(); return id; }
+function renderAtelier(){
+  const body=$('#atBody'), me=chatMe(), th=AT.th&&S.atelier[AT.th];
+  if(!th){ AT.th=null;
+    const list=atThreads().map(t=>{ const ms=atMsgs(t.id), last=ms.length?ms[ms.length-1].at:t.at; return Object.assign(t,{n:ms.length,last}); }).sort((a,b)=>String(b.last).localeCompare(String(a.last)));
+    if(document.activeElement&&document.activeElement.id==='atTitle') return;
+    body.innerHTML=`<div class="chatIn" style="margin:0 0 6px"><textarea id="atTitle" maxlength="80" rows="1" placeholder="Topik baru, misal: kaos reuni 2027"></textarea><button data-at="new" style="height:46px">Buka</button></div>
+      <div class="atChips">${AT_STARTERS.filter(s=>!list.some(t=>t.title===s)).map(s=>`<button class="small" data-at="starter" data-t="${esc(s)}">+ ${esc(s)}</button>`).join('')}</div>
+      ${list.length?list.map(t=>`<button class="atCard" data-at="open" data-id="${esc(t.id)}"><b>${esc(t.title)}</b><small>dibuka ${esc(t.by===me?'kau':t.by)} · ${t.n} pesan · terakhir ${chatDay(new Date(t.last)).toLowerCase()} ${hhmm(new Date(t.last))}</small></button>`).join(''):'<p class="hint">Belum ada topik. Buka satu, lempar ide, terus panggil Claude kalau butuh bantuan.</p>'}`;
+    return; }
+  const ms=atMsgs(AT.th);
+  if(!$('#atLog')){ body.innerHTML=`<div class="atHead"><button class="small" data-at="back">← Topik</button><b>${esc(th.title)}</b></div>
+      <div class="chatLog" id="atLog"></div>
+      <div class="chatIn"><textarea id="atText" maxlength="800" rows="1" placeholder="Ide kau apa?"></textarea><button data-at="send" style="height:46px">Kirim</button></div>
+      <div class="atAsk"><button class="ask" data-at="ask">✨ Tanya Claude</button><button class="small" data-at="brief">📋 Jadikan brief</button></div>
+      <p class="hint" style="margin:8px 0 0">Claude cuma jawab kalau dipanggil, dan jawabannya kelihatan sama semua. Ketik @claude di pesan juga bisa.</p>`; AT.drawn=false; }
+  const log=$('#atLog'), atBottom=log.scrollHeight-log.scrollTop-log.clientHeight<80; let h='', day='';
+  if(!ms.length) h=`<div class="cday" style="margin:auto">Masih kosong. Lempar ide pertama.</div>`;
+  ms.forEach(m=>{ const d=new Date(m.at), dk=d.toDateString(); if(dk!==day){ day=dk; h+=`<div class="cday">${chatDay(d)}</div>`; }
+    if(m.ai) h+=`<div class="cm ai"><b>Claude · fasilitator${m.brief?' · brief':''}</b>${esc(m.t)}${m.svg?`<img alt="Sketsa dari Claude" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(m.svg)}">`:''}<small>dipanggil ${esc(m.by===me?'kau':m.by)} · ${hhmm(d)}</small></div>`;
+    else h+=`<div class="cm ${m.by===me?'me':''}">${m.by===me?'':`<b>${esc(m.by)}</b>`}${esc(m.t)}<small>${hhmm(d)}</small></div>`; });
+  if(AT.busy) h+=`<div class="cm ai wait"><b>Claude · fasilitator</b>lagi baca obrolan kalian…</div>`;
+  log.innerHTML=h; if(atBottom||!AT.drawn||AT.busy) log.scrollTop=log.scrollHeight; AT.drawn=true;
+  document.querySelectorAll('#atBody [data-at="ask"],#atBody [data-at="brief"]').forEach(b=>b.disabled=AT.busy);
+}
+async function atAsk(mode){
+  if(AT.busy||!AT.th) return; const th=S.atelier[AT.th], msg=$('#atMsg'); msg.textContent='';
+  const ms=atMsgs(AT.th); if(!ms.some(m=>!m.ai)){ msg.textContent='Tulis dulu idenya, baru panggil Claude.'; return; }
+  if(!CLOUD){ msg.textContent='Claude cuma bisa dipanggil kalau sudah masuk.'; return; }
+  const {data}=await sb.auth.getSession(); if(!data||!data.session){ sessionLost(); return; }
+  AT.busy=true; renderAtelier(); const thId=AT.th;
+  try{
+    const r=await fetch('/api/atelier',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},
+      body:JSON.stringify({title:th.title,mode,messages:ms.slice(-40).map(m=>({by:m.by,t:m.t,ai:!!m.ai}))})});
+    const j=await r.json().catch(()=>({error:'Claude lagi error.'}));
+    if(!r.ok) throw new Error(j.error||('HTTP '+r.status));
+    const o={k:'m',th:thId,by:chatMe(),at:new Date().toISOString(),t:String(j.text||'').slice(0,2400),ai:1}; if(j.svg) o.svg=String(j.svg).slice(0,12000); if(mode==='brief') o.brief=1;
+    S.atelier[atId('m')]=o; save();
+  }catch(e){ msg.textContent=e.message; }
+  AT.busy=false; if(curTab()==='atelier') renderAtelier();
+}
+function atSend(){ const el=$('#atText'), t=el.value.trim(); if(!t) return false; atPost({t:t.slice(0,800)}); el.value=''; el.style.height=''; AT.drawn=false; renderAtelier(); return /@claude\b/i.test(t); }
+$('#atBody').addEventListener('click',e=>{ const b=e.target.closest('[data-at]'); if(!b) return; const a=b.dataset.at; $('#atMsg').textContent='';
+  if(a==='new'){ const el=$('#atTitle'), v=el.value; el.blur(); atNew(v); }
+  else if(a==='starter') atNew(b.dataset.t);
+  else if(a==='open'){ AT.th=b.dataset.id; AT.drawn=false; $('#atBody').innerHTML=''; renderAtelier(); }
+  else if(a==='back'){ AT.th=null; $('#atBody').innerHTML=''; renderAtelier(); }
+  else if(a==='send'){ if(atSend()) atAsk('ask'); }
+  else if(a==='ask'){ atSend(); atAsk('ask'); }
+  else if(a==='brief'){ atSend(); atAsk('brief'); } });
+$('#atBody').addEventListener('input',e=>{ const t=e.target; if(t.tagName==='TEXTAREA'){ t.style.height=''; t.style.height=Math.min(120,t.scrollHeight)+'px'; } });
 
 /* =================== CITO BONGAK-BONGAK =================== */
 if(!S.chat) S.chat={};
@@ -6266,8 +6348,8 @@ function ktWalkStep(){ const W=KT.walk, now=performance.now(), dt=Math.min(.12,(
   window.addEventListener('keyup',e=>{ if(KT.walk) KT.walk.keys[e.code]=false; });
 })();
 /* =================== TABS =================== */
-const TABS={kota:['#tabKota','#tabKotaBtn','kota'],cito:['#tabCito','#tabCitoBtn','cito'],kuis:['#tabKuis','#tabKuisBtn','kuis'],tamiya:['#tabTamiya','#tabTamiyaBtn','tamiya'],kelereng:['#tabKelereng','#tabKelerengBtn','kelereng'],heliport:['#tabHeliport','#tabHeliportBtn','heliport'],kamar:['#tabKamar','#tabKamarBtn','kamar'],suzuya:['#tabSuzuya','#tabSuzuyaBtn','suzuya'],james:['#tabJames','#tabJamesBtn','jamesbon'],relay:['#tabRelay','#tabRelayBtn','jam'],moments:['#tabMoments','#tabMomBtn','momen'],nostalgia:['#tabNostalgia','#tabNosBtn','nostalgia']};
-const TAB_GROUP={nostalgia:'kenangan',moments:'kenangan',kota:'kenangan',tamiya:'seru',kelereng:'seru',heliport:'seru',kamar:'seru',suzuya:'seru',relay:'seru',kuis:'seru',cito:'ngobrol',james:'ngobrol'};
+const TABS={atelier:['#tabAtelier','#tabAtelierBtn','atelier'],kota:['#tabKota','#tabKotaBtn','kota'],cito:['#tabCito','#tabCitoBtn','cito'],kuis:['#tabKuis','#tabKuisBtn','kuis'],tamiya:['#tabTamiya','#tabTamiyaBtn','tamiya'],kelereng:['#tabKelereng','#tabKelerengBtn','kelereng'],heliport:['#tabHeliport','#tabHeliportBtn','heliport'],kamar:['#tabKamar','#tabKamarBtn','kamar'],suzuya:['#tabSuzuya','#tabSuzuyaBtn','suzuya'],james:['#tabJames','#tabJamesBtn','jamesbon'],relay:['#tabRelay','#tabRelayBtn','jam'],moments:['#tabMoments','#tabMomBtn','momen'],nostalgia:['#tabNostalgia','#tabNosBtn','nostalgia']};
+const TAB_GROUP={nostalgia:'kenangan',moments:'kenangan',kota:'kenangan',tamiya:'seru',kelereng:'seru',heliport:'seru',kamar:'seru',suzuya:'seru',relay:'seru',kuis:'seru',cito:'ngobrol',atelier:'ngobrol',james:'ngobrol'};
 const LAST_IN_GROUP={kenangan:'nostalgia',seru:'relay',ngobrol:'cito'};
 function switchTab(t){
   if(!TABS[t]) t='nostalgia';
@@ -6294,11 +6376,12 @@ function switchTab(t){
   else if(t==='suzuya') renderSuzuya();
   else if(t==='kuis') renderKuis();
   else if(t==='cito'){ CITO.drawn=false; renderCito(); }
+  else if(t==='atelier'){ AT.drawn=false; renderAtelier(); }
   else { renderRelay(); renderBand(); renderRekaman(); }
   try{ history.replaceState(null,'','#'+TABS[t][2]); }catch(e){}
   window.scrollTo({top:0});
 }
-const tabFromHash=()=>({'#kota':'kota','#cito':'cito','#kuis':'kuis','#kereta':'tamiya','#tamiya':'tamiya','#kelereng':'kelereng','#heliport':'heliport','#balapan':'heliport','#guli':'kelereng','#kamar':'kamar','#suzuya':'suzuya','#jamesbon':'james','#estafet':'relay','#jam':'relay','#momen':'moments'})[location.hash]||'nostalgia';
+const tabFromHash=()=>({'#atelier':'atelier','#kota':'kota','#cito':'cito','#kuis':'kuis','#kereta':'tamiya','#tamiya':'tamiya','#kelereng':'kelereng','#heliport':'heliport','#balapan':'heliport','#guli':'kelereng','#kamar':'kamar','#suzuya':'suzuya','#jamesbon':'james','#estafet':'relay','#jam':'relay','#momen':'moments'})[location.hash]||'nostalgia';
 $('#tabRelayBtn').onclick=()=>switchTab('relay');
 $('#tabMomBtn').onclick=()=>switchTab('moments');
 $('#tabNosBtn').onclick=()=>switchTab('nostalgia');
@@ -6311,6 +6394,7 @@ $('#tabKotaBtn').onclick=()=>switchTab('kota');
 $('#tabSuzuyaBtn').onclick=()=>switchTab('suzuya');
 $('#tabKuisBtn').onclick=()=>switchTab('kuis');
 $('#tabCitoBtn').onclick=()=>switchTab('cito');
+$('#tabAtelierBtn').onclick=()=>switchTab('atelier');
 document.querySelectorAll('nav.tabs .gnav button').forEach(b=>b.onclick=()=>switchTab(LAST_IN_GROUP[b.dataset.g]));
 window.addEventListener('hashchange',()=>switchTab(tabFromHash()));
 
