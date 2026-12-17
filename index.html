@@ -4357,17 +4357,20 @@ const shadeC=(hex,p)=>{ const n=parseInt(hex.slice(1),16); let r=n>>16,g=n>>8&25
 function kmDims(it){ const d=KM3[it.t]||[1,1,1]; return (it.r||0)%2?{w:d[1],d:d[0],h:d[2]}:{w:d[0],d:d[1],h:d[2]}; }
 function kmMap(it,W,Dp,u,v){ switch((it.r||0)%4){ case 1: return [it.gx+v,it.gy+W-u]; case 2: return [it.gx+W-u,it.gy+Dp-v]; case 3: return [it.gx+Dp-v,it.gy+u]; default: return [it.gx+u,it.gy+v]; } }
 // older rooms were laid out flat; place their floor items roughly where they stood
+// Rooms come in sizes 12 (standard), 14, 16 and 18 tiles a side, bought as renovations at Suzuya.
+function kmUseRoom(room){ const n=room.size||12; if(ISO.N!==n&&K3.ready){ const RS=n/12; K3.cam.position.set(13.2*RS,6.4*RS,13.2*RS); K3.ctl.target.set(3.2*RS,3.3,3.2*RS); K3.ctl.maxDistance=16*RS; K3.ctl.update(); } ISO.N=n; KM.W=2*n; }
 function kmUpgrade(room){
+  room.size=room.size||12;
   if(!(room.v>=3)){ room.items=[]; room.buys=[]; room.v=3; } // Suzuya update: every room starts empty
   room.buys=room.buys||[];
   room.items.forEach(it=>{ const def=KM_ITEMS[it.t]; if(!def||def.zone!=='floor'||it.gx!=null) return;
     const s=((it.x||0)+def.w/2)/24, dp=Math.max(0,Math.min(1,((it.y||9)-9)/8)), a=(s*2-1)*9, b=3+dp*14, D=kmDims(it);
     it.gx=Math.max(0,Math.min(ISO.N-D.w,Math.round((a+b)/2-D.w/2))); it.gy=Math.max(0,Math.min(ISO.N-D.d,Math.round((b-a)/2-D.d/2))); it.r=0; });
-  if(room.items.some(it=>KM_ITEMS[it.t]&&KM_ITEMS[it.t].zone==='wall'&&it.x<12&&it.x+KM_ITEMS[it.t].w>12)) room.items.forEach(it=>{ if(KM_ITEMS[it.t]&&KM_ITEMS[it.t].zone==='wall') kmClamp(it); });
+  { const keep=ISO.N; ISO.N=room.size; if(room.items.some(it=>KM_ITEMS[it.t]&&KM_ITEMS[it.t].zone==='wall'&&it.x<ISO.N&&it.x+KM_ITEMS[it.t].w>ISO.N)) room.items.forEach(it=>{ if(KM_ITEMS[it.t]&&KM_ITEMS[it.t].zone==='wall') kmClamp(it); }); ISO.N=keep; }
   return room;
 }
 function kmClamp(it){ const d=KM_ITEMS[it.t];
-  if(d.zone==='wall'){ it.x=Math.max(0,Math.min(24-d.w,it.x)); if(it.x<12&&it.x+d.w>12) it.x=(12-it.x>it.x+d.w-12)?12-d.w:12; it.y=Math.max(0,Math.min(KM.WALLR-d.h,it.y)); return it; }
+  if(d.zone==='wall'){ it.x=Math.max(0,Math.min(2*ISO.N-d.w,it.x)); if(it.x<ISO.N&&it.x+d.w>ISO.N) it.x=(ISO.N-it.x>it.x+d.w-ISO.N)?ISO.N-d.w:ISO.N; it.y=Math.max(0,Math.min(KM.WALLR-d.h,it.y)); return it; }
   const D=kmDims(it); it.gx=Math.max(0,Math.min(ISO.N-D.w,it.gx)); it.gy=Math.max(0,Math.min(ISO.N-D.d,it.gy)); return it; }
 function kmZ(room,it){
   if(!KM_STACK.has(it.t)) return 0; const D=kmDims(it), cx=it.gx+D.w/2, cy=it.gy+D.d/2; let z=0;
@@ -4455,14 +4458,14 @@ function kmWallItem(c,it,room){
   const d=KM_ITEMS[it.t], k=4, off=document.createElement('canvas'); off.width=d.w*8*k; off.height=d.h*8*k; const o=off.getContext('2d'); o.scale(k,k);
   kmDrawItem(o,{t:it.t,x:0,y:0},it.f); const zt=9.6-it.y, s=1/(8*k);
   c.save();
-  if(it.x>=12){ const x0=it.x-12, p=pj(x0,0,zt); c.setTransform(ISO.TW*s,ISO.TH*s,0,ISO.ZH*s,p[0],p[1]); }
-  else { const yR=12-it.x, p=pj(0,yR,zt); c.setTransform(ISO.TW*s,-ISO.TH*s,0,ISO.ZH*s,p[0],p[1]); }
+  if(it.x>=ISO.N){ const x0=it.x-ISO.N, p=pj(x0,0,zt); c.setTransform(ISO.TW*s,ISO.TH*s,0,ISO.ZH*s,p[0],p[1]); }
+  else { const yR=ISO.N-it.x, p=pj(0,yR,zt); c.setTransform(ISO.TW*s,-ISO.TH*s,0,ISO.ZH*s,p[0],p[1]); }
   c.fillStyle='rgba(0,0,0,.22)'; c.fillRect(5,5,off.width,off.height);
   c.drawImage(off,0,0); c.restore();
 }
 function kmWallQuad(it){ const d=KM_ITEMS[it.t], zt=9.6-it.y, zb=zt-d.h;
-  if(it.x>=12){ const a=it.x-12, b=a+d.w; return [pj(a,0,zt),pj(b,0,zt),pj(b,0,zb),pj(a,0,zb)]; }
-  const ya=12-it.x, yb=ya-d.w; return [pj(0,ya,zt),pj(0,yb,zt),pj(0,yb,zb),pj(0,ya,zb)]; }
+  if(it.x>=ISO.N){ const a=it.x-ISO.N, b=a+d.w; return [pj(a,0,zt),pj(b,0,zt),pj(b,0,zb),pj(a,0,zb)]; }
+  const ya=ISO.N-it.x, yb=ya-d.w; return [pj(0,ya,zt),pj(0,yb,zt),pj(0,yb,zb),pj(0,ya,zb)]; }
 function kmFloorBox(it,z){ const D=kmDims(it), xs=[it.gx,it.gx+D.w], ys=[it.gy,it.gy+D.d], zs=[z,z+D.h]; let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
   xs.forEach(x=>ys.forEach(y=>zs.forEach(zz=>{ const p=pj(x,y,zz); x0=Math.min(x0,p[0]); x1=Math.max(x1,p[0]); y0=Math.min(y0,p[1]); y1=Math.max(y1,p[1]); }))); return {x0,x1,y0,y1}; }
 function kmRoomShell(c,room){
@@ -4487,7 +4490,7 @@ function kmRoomShell(c,room){
 }
 function kmDraw(){ if(K3.ready) return k3Build(); k3Init(); kmDraw2D(); }
 function kmDraw2D(){
-  const cv=$('#kmCv'); if(!cv) return; const c=cv.getContext('2d'), n=KM.who||kmMe(), room=kmRoom(n), mine=n===kmMe();
+  const cv=$('#kmCv'); if(!cv) return; const c=cv.getContext('2d'), n=KM.who||kmMe(), room=kmRoom(n), mine=n===kmMe(); kmUseRoom(room);
   c.setTransform(1,0,0,1,0,0); c.clearRect(0,0,cv.width,cv.height); c.lineJoin='round';
   kmRoomShell(c,room);
   const all=room.items.map((it,i)=>({it,i})).filter(o=>KM_ITEMS[o.it.t]);
@@ -4634,10 +4637,10 @@ function k3Frame(it,z0,G){
 function k3Build(){
   const T=K3.T;
   K3.root&&K3.root.traverse(o=>{ if(o.geometry&&!Object.values(K3.geo).includes(o.geometry)) o.geometry.dispose(); }); K3.root&&K3.scene.remove(K3.root); K3.root=null;
-  const n=KM.who||kmMe(), room=kmRoom(n), mine=n===kmMe(), night=(room.mood||'malam')==='malam';
+  const n=KM.who||kmMe(), room=kmRoom(n), mine=n===kmMe(), night=(room.mood||'malam')==='malam'; kmUseRoom(room); const RS=ISO.N/12;
   const root=new T.Group(); K3.root=root; K3.scene.add(root); K3.pick=[]; K3.surf={}; K3.L={desk:[],deskBulbs:[],led:[]};
   K3.scene.background=new T.Color(night?'#0e0b16':'#2a2228');
-  const N=12, H=10, wallTex=k3Tex('wall');
+  const N=ISO.N, H=10, wallTex=k3Tex('wall');
   const plane=(w,h,mat,x,y,z,rx,ry)=>{ const m=new T.Mesh(new T.PlaneGeometry(w,h),mat); m.position.set(x,y,z); m.rotation.set(rx||0,ry||0,0); m.receiveShadow=true; root.add(m); return m; };
   const wm=k3Toon({color:room.wall,map:wallTex});
   K3.surf.left=plane(N,H,wm,0,H/2,N/2,0,Math.PI/2); K3.surf.right=plane(N,H,wm,N/2,H/2,0,0,0);
@@ -4651,18 +4654,18 @@ function k3Build(){
     if(isWin){ mat.emissive=new T.Color('#ffffff'); mat.emissiveMap=tex; mat.emissiveIntensity=night?.55:.9; }
     const g=new T.Group(); g.userData.idx=i; root.add(g); K3.pick.push(g);
     const WM=k3Model('w_'+it.t);
-    if(WM){ const base=9.6-it.y-d.h; if(it.x>=12) WM.position.set(it.x-12,base,0); else { WM.rotation.y=Math.PI/2; WM.position.set(0,base,12-it.x); } g.add(WM);
-      if(it.t==='neon'){ const L=new T.PointLight('#ff4fa0',night?16:5,9,2); L.position.set(it.x>=12?it.x-12+d.w/2:1,base+d.h/2,it.x>=12?1:12-it.x-d.w/2); root.add(L); }
-      const wc=new T.Vector3(it.x>=12?it.x-12+d.w/2:.1,base+d.h/2,it.x>=12?.1:12-it.x-d.w/2);
-      if((it.t==='kerai'||it.t==='jendela')&&night){ const L=new T.PointLight('#6fa8ff',16,14,2); L.position.set(it.x>=12?wc.x:1.2,wc.y,it.x>=12?1.2:wc.z); root.add(L); }
-      if((it.t==='kerai'||it.t==='jendela')&&!night){ K3.winPos=wc; K3.winLeft=it.x<12; }
+    if(WM){ const base=9.6-it.y-d.h; if(it.x>=ISO.N) WM.position.set(it.x-ISO.N,base,0); else { WM.rotation.y=Math.PI/2; WM.position.set(0,base,ISO.N-it.x); } g.add(WM);
+      if(it.t==='neon'){ const L=new T.PointLight('#ff4fa0',night?16:5,9,2); L.position.set(it.x>=ISO.N?it.x-ISO.N+d.w/2:1,base+d.h/2,it.x>=ISO.N?1:ISO.N-it.x-d.w/2); root.add(L); }
+      const wc=new T.Vector3(it.x>=ISO.N?it.x-ISO.N+d.w/2:.1,base+d.h/2,it.x>=ISO.N?.1:ISO.N-it.x-d.w/2);
+      if((it.t==='kerai'||it.t==='jendela')&&night){ const L=new T.PointLight('#6fa8ff',16,14,2); L.position.set(it.x>=ISO.N?wc.x:1.2,wc.y,it.x>=ISO.N?1.2:wc.z); root.add(L); }
+      if((it.t==='kerai'||it.t==='jendela')&&!night){ K3.winPos=wc; K3.winLeft=it.x<ISO.N; }
       return; }
     const depth=it.t==='stiker'||it.t==='punk'?.005:['rakvcd','rakdinding','fotoband','kalender','jam','jendela'].includes(it.t)?.18:.03;
     const m=new T.Mesh(new T.BoxGeometry(d.w,d.h,depth),[k3Mat('#3a2a1a'),k3Mat('#3a2a1a'),k3Mat('#3a2a1a'),k3Mat('#3a2a1a'),mat,k3Mat('#3a2a1a')]); m.castShadow=true; m.receiveShadow=true; g.add(m);
     const yc=9.6-it.y-d.h/2;
-    if(it.x>=12){ g.position.set(it.x-12+d.w/2,yc,depth/2+.01); } else { g.position.set(depth/2+.01,yc,12-it.x-d.w/2); g.rotation.y=Math.PI/2; }
-    if(isWin&&night){ const L=new T.PointLight('#6fa8ff',18,14,2); L.position.copy(g.position).add(new T.Vector3(it.x>=12?0:1.2,0,it.x>=12?1.2:0)); root.add(L); }
-    if(isWin&&!night){ K3.winPos=g.position.clone(); K3.winLeft=it.x<12; }
+    if(it.x>=ISO.N){ g.position.set(it.x-ISO.N+d.w/2,yc,depth/2+.01); } else { g.position.set(depth/2+.01,yc,ISO.N-it.x-d.w/2); g.rotation.y=Math.PI/2; }
+    if(isWin&&night){ const L=new T.PointLight('#6fa8ff',18,14,2); L.position.copy(g.position).add(new T.Vector3(it.x>=ISO.N?0:1.2,0,it.x>=ISO.N?1.2:0)); root.add(L); }
+    if(isWin&&!night){ K3.winPos=g.position.clone(); K3.winLeft=it.x<ISO.N; }
   });
   // furniture
   room.items.forEach((it,i)=>{ const d=KM_ITEMS[it.t]; if(!d||d.zone!=='floor'||!KM3[it.t]) return; const z=kmZ(room,it), g=new T.Group(); g.userData.idx=i; root.add(g); K3.pick.push(g);
@@ -4679,16 +4682,16 @@ function k3Build(){
   });
   // user lights: a pendant ceiling lamp
   const Lt=kmLights(room);
-  { const cord=new T.Mesh(new T.CylinderGeometry(.03,.03,1.4,8),k3Mat('#222')); cord.position.set(6,9.3,6); root.add(cord);
-    const shade=new T.Mesh(new T.ConeGeometry(.9,.8,32,1,true),k3Toon({color:'#fff1c9',side:T.DoubleSide})); shade.position.set(6,8.3,6); shade.castShadow=true; root.add(shade);
-    const bulbM=k3Toon({color:Lt.ceil.c,emissive:Lt.ceil.c,emissiveIntensity:Lt.ceil.on?5*Lt.ceil.p:0}); const bulb=new T.Mesh(new T.SphereGeometry(.22,20,14),bulbM); bulb.position.set(6,8,6); root.add(bulb);
-    const L=new T.PointLight(Lt.ceil.c,Lt.ceil.on?140*Lt.ceil.p:0,30,2); L.position.set(6,7.6,6); L.castShadow=K3.hq; L.shadow.mapSize.set(1024,1024); L.shadow.bias=-.002; L.shadow.radius=5; root.add(L);
+  { const cord=new T.Mesh(new T.CylinderGeometry(.03,.03,1.4,8),k3Mat('#222')); cord.position.set(6*RS,9.3,6*RS); root.add(cord);
+    const shade=new T.Mesh(new T.ConeGeometry(.9,.8,32,1,true),k3Toon({color:'#fff1c9',side:T.DoubleSide})); shade.position.set(6*RS,8.3,6*RS); shade.castShadow=true; root.add(shade);
+    const bulbM=k3Toon({color:Lt.ceil.c,emissive:Lt.ceil.c,emissiveIntensity:Lt.ceil.on?5*Lt.ceil.p:0}); const bulb=new T.Mesh(new T.SphereGeometry(.22,20,14),bulbM); bulb.position.set(6*RS,8,6*RS); root.add(bulb);
+    const L=new T.PointLight(Lt.ceil.c,Lt.ceil.on?140*Lt.ceil.p:0,30,2); L.position.set(6*RS,7.6,6*RS); L.castShadow=K3.hq; L.shadow.mapSize.set(1024,1024); L.shadow.bias=-.002; L.shadow.radius=5; root.add(L);
     K3.L.ceil=L; K3.L.ceilBulb=bulbM; }
   K3.R.toneMappingExposure=Lt.exp;
   // global light: moonlight or daylight through the room, plus a soft fill
   const hemi=new T.HemisphereLight(night?'#4a5cc8':'#fff6e8',night?'#140c28':'#7a6a58',night?.38:1.5); root.add(hemi);
   const sun=new T.DirectionalLight(night?'#7f8cff':'#fff1d6',night?.55:2.6); sun.position.set(K3.winLeft===false?6:-6,14,K3.winLeft===false?-6:6); sun.position.set(night?14:12,16,night?3:4);
-  sun.target.position.set(5,0,5); root.add(sun.target); sun.castShadow=true; sun.shadow.mapSize.set(K3.hq?2048:1024,K3.hq?2048:1024); Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12,near:1,far:50}); sun.shadow.bias=-.0008; sun.shadow.radius=4; root.add(sun);
+  sun.target.position.set(ISO.N/2-1,0,ISO.N/2-1); root.add(sun.target); sun.castShadow=true; sun.shadow.mapSize.set(K3.hq?2048:1024,K3.hq?2048:1024); Object.assign(sun.shadow.camera,{left:-ISO.N,right:ISO.N,top:ISO.N,bottom:-ISO.N,near:1,far:60}); sun.shadow.bias=-.0008; sun.shadow.radius=4; root.add(sun);
   K3.bloom.strength=night?.4:.12; K3.dirty=true;
   // selection
   if(mine&&KM.sel!=null){ const g=K3.pick.find(o=>o.userData.idx===KM.sel); if(g){ const bh=new T.BoxHelper(g,0xff5a3c); root.add(bh); } }
@@ -4715,7 +4718,7 @@ function k3Tap(e){
   const room=kmMine();
   const surf=ray.intersectObjects([K3.surf.floor,K3.surf.left,K3.surf.right],false)[0];
   const place=(it)=>{ if(!surf) return false; const d=KM_ITEMS[it.t], p=surf.point;
-    if(d.zone==='wall'){ if(surf.object===K3.surf.floor) return false; if(surf.object===K3.surf.left){ it.x=Math.round(12-p.z-d.w/2); } else { it.x=Math.round(12+p.x-d.w/2); } it.y=Math.round(9.6-p.y-d.h/2); }
+    if(d.zone==='wall'){ if(surf.object===K3.surf.floor) return false; if(surf.object===K3.surf.left){ it.x=Math.round(ISO.N-p.z-d.w/2); } else { it.x=Math.round(ISO.N+p.x-d.w/2); } it.y=Math.round(9.6-p.y-d.h/2); }
     else { if(surf.object!==K3.surf.floor) return false; const D=kmDims(it); it.gx=Math.round((p.x-D.w/2)*2)/2; it.gy=Math.round((p.z-D.d/2)*2)/2; }
     kmClamp(it); return true; };
   if(KM.pick&&suzAvail(room,KM.pick)<=0){ KM.pick=null; return renderKamar(); }
@@ -5418,7 +5421,8 @@ const SUZ_PRICE={jendela:400,poster:150,poster2:150,poster3:150,poster4:150,post
   kasur:2000,meja:1200,kursi:600,lemari:1500,rakbuku:1000,tv:1400,komputer:2500,compo:1100,konsol:1600,kaset:150,gitar:1300,drum:1500,ampli:900,kipas:500,tanaman:300,bola:200,karpet:600,lampu:400,lava:500,
   keyboard:1800,majalah:100,kardus:250,speaker:500,vcr:800,stik:300,topi:200,sepatu:450,kaleng:50,pizza:150,skate:500,kerucut:150,globe:350,boneka:400,
   tamagotchi:150,gameboy:900,walkman:600,telepon:400,rubik:100,beker:150,beanbag:800,bmx:1500,yoyo:50,disko:700};
-const SUZ_DEPT=[['Baru! 90-an',['gameboy','walkman','tamagotchi','telepon','beker','disko','beanbag','bmx','rubik','yoyo','dart']],['Mebel',['kasur','meja','kursi','lemari','rakbuku','karpet','beanbag']],['Elektronik',['tv','komputer','konsol','gameboy','walkman','tamagotchi','telepon','beker','vcr','stik','compo','speaker','kipas','lampu','lava','disko']],
+const SUZ_SIZES=[[14,'Renovasi: kamar 14×14',5000],[16,'Renovasi: kamar 16×16',10000],[18,'Renovasi: kamar 18×18 (kamar raja)',20000]];
+const SUZ_DEPT=[['Renovasi',SUZ_SIZES.map(z=>'size'+z[0])],['Baru! 90-an',['gameboy','walkman','tamagotchi','telepon','beker','disko','beanbag','bmx','rubik','yoyo','dart']],['Mebel',['kasur','meja','kursi','lemari','rakbuku','karpet','beanbag']],['Elektronik',['tv','komputer','konsol','gameboy','walkman','tamagotchi','telepon','beker','vcr','stik','compo','speaker','kipas','lampu','lava','disko']],
   ['Alat musik',['gitar','drum','ampli','keyboard','kaset']],['Hiasan dinding',['jendela','kerai','neon','ring','poster','poster2','poster3','poster4','poster5','fotoband','rakvcd','rakdinding','jam','kalender','bendera','stiker','punk','dart']],
   ['Pernak-pernik',['tanaman','bola','globe','boneka','rubik','yoyo','bmx','topi','sepatu','skate','kerucut','majalah','kardus','kaleng','pizza']]];
 const SUZ={dept:0,confirm:null,msg:'',img:null,busy:false};
@@ -5432,6 +5436,13 @@ function suzSpent(name){ const r=S.rooms[name]; return r&&r.v>=3?(r.buys||[]).re
 function suzSaldo(name){ return suzEarn(name).reduce((t,e)=>t+e.c,0)-suzSpent(name); }
 function suzOwned(room){ const o={}; (room.buys||[]).forEach(b=>o[b.t]=(o[b.t]||0)+1); return o; }
 function suzAvail(room,t){ return (suzOwned(room)[t]||0)-room.items.filter(i=>i.t===t).length; }
+// a little floor plan for the renovation cards: the old room inside the new one
+function suzPlan(n,cur){ const cv=document.createElement('canvas'); cv.width=cv.height=240; const c=cv.getContext('2d'), u=200/18, o=20;
+  c.fillStyle='#f4efe2'; c.fillRect(0,0,240,240); c.fillStyle='#c9a77a'; c.fillRect(o,o,n*u,n*u);
+  c.strokeStyle='rgba(90,60,30,.35)'; for(let i=0;i<=n;i++){ c.beginPath(); c.moveTo(o+i*u,o); c.lineTo(o+i*u,o+n*u); c.moveTo(o,o+i*u); c.lineTo(o+n*u,o+i*u); c.stroke(); }
+  c.fillStyle='rgba(32,34,79,.25)'; c.fillRect(o,o,Math.min(cur,n)*u,Math.min(cur,n)*u);
+  c.lineWidth=6; c.strokeStyle='#20224f'; c.beginPath(); c.moveTo(o+n*u,o); c.lineTo(o,o); c.lineTo(o,o+n*u); c.stroke();
+  c.fillStyle='#20224f'; c.font='bold 36px Anton, Impact, sans-serif'; c.textAlign='center'; c.fillText(`${n}×${n}`,o+n*u/2,o+n*u/2+12); return cv.toDataURL(); }
 function renderSuzuya(){
   const me=kmMe(), box=$('#suzBox'); if(!box) return;
   if(!ME){ box.innerHTML='<p class="hint">Masuk dulu buat belanja.</p>'; return; }
@@ -5442,7 +5453,13 @@ function renderSuzuya(){
     <table class="qzTbl">${earn.length?earn.slice().reverse().map(e=>`<tr><td>${weekRange(e.wk)}<br><b>${esc(e.subj)}</b> ${e.akak?'🏅':''}${e.juara?'👑':''}${e.mandan?'🤝':''}</td><td>${suzRp(e.c)}</td></tr>`).join(''):'<tr><td class="no">Belum ada pemasukan. Kerjain kuis minggu ini dulu.</td></tr>'}
     ${suzSpent(me)?`<tr><td>Belanja</td><td>−${suzRp(suzSpent(me))}</td></tr>`:''}</table></details>`;
   h+=`<div class="tmChips" style="margin:0 0 4px">${SUZ_DEPT.map(([d],i)=>`<button class="small ${SUZ.dept===i?'sel':''}" data-suzd="${i}">${d}</button>`).join('')}</div>`;
-  const [,keys]=SUZ_DEPT[SUZ.dept];
+  const [dname,keys]=SUZ_DEPT[SUZ.dept];
+  if(dname==='Renovasi'){ const cur=room.size||12;
+    h+=`<p class="hint" style="margin:6px 0 0">Kamar sekarang <b>${cur}×${cur}</b>. Bongkar dinding, lantai lebih luas, barang tetap di tempatnya. Harus naik satu-satu.</p><div class="suzGrid">${SUZ_SIZES.map(([n,name,p],i)=>{
+      const done=cur>=n, next=!done&&(i===0?cur===12:cur===SUZ_SIZES[i-1][0]), poor=p>saldo, k='size'+n;
+      return `<div class="suzCard ${poor&&!done?'poor':''}">${done?'<span class="own">sudah</span>':''}<img src="${suzPlan(n,cur)}" alt=""><div class="nm">${esc(name)}</div><div class="pr">${suzRp(p)}</div>
+        <button class="small ${SUZ.confirm===k?'dark':''}" data-suzb="${k}" ${done||!next||poor?'disabled':''}>${done?'Sudah dibangun':!next?'Renovasi sebelumnya dulu':poor?'Uangnya kurang':SUZ.confirm===k?'Yakin? Bayar':'Bangun'}</button></div>`; }).join('')}</div>`;
+    box.innerHTML=h; return; }
   h+=`<div class="suzGrid">${keys.filter(k=>KM_ITEMS[k]).map(k=>{ const p=SUZ_PRICE[k], poor=p>saldo, img=SUZ.img&&SUZ.img[k];
     return `<div class="suzCard ${poor?'poor':''}">${own[k]?`<span class="own">punya ${own[k]}</span>`:''}${img?`<img src="${img}" alt="">`:'<div class="ph">🛍️</div>'}
       <div class="nm">${esc(KM_ITEMS[k].name)}</div><div class="pr">${suzRp(p)}</div>
@@ -5455,9 +5472,12 @@ $('#tabSuzuya').addEventListener('click',e=>{
   if(b.dataset.suzd){ SUZ.dept=+b.dataset.suzd; SUZ.confirm=null; SUZ.msg=''; return renderSuzuya(); }
   const k=b.dataset.suzb; if(!k) return;
   if(SUZ.confirm!==k){ SUZ.confirm=k; SUZ.msg=''; return renderSuzuya(); }
-  const p=SUZ_PRICE[k]; SUZ.confirm=null;
+  const sz=SUZ_SIZES.find(z=>'size'+z[0]===k), p=sz?sz[2]:SUZ_PRICE[k]; SUZ.confirm=null;
   if(suzSaldo(me)<p){ SUZ.msg='Uangnya nggak cukup.'; return renderSuzuya(); }
-  const room=kmMine(); room.buys.push({t:k,p,at:new Date().toISOString()}); kmSave(room);
+  const room=kmMine(); room.buys.push({t:k,p,at:new Date().toISOString()});
+  if(sz){ const old=room.size||12, n=sz[0]; room.items.forEach(it=>{ const d=KM_ITEMS[it.t]; if(d&&d.zone==='wall') it.x+=n-old; }); room.size=n; kmSave(room);   // wall items keep their spot on the wall
+    SUZ.msg=`🔨 Renovasi beres! Kamar kau sekarang ${n}×${n}. <button class="small" data-suzgo="kamar">Lihat kamar</button>`; return renderSuzuya(); }
+  kmSave(room);
   SUZ.msg=`🛍️ ${esc(KM_ITEMS[k].name)} sudah dibungkus. Taruh di kamar kau lewat tab Kamar. <button class="small" data-suzgo="kamar">Ke kamar</button>`;
   renderSuzuya();
 });
@@ -5486,7 +5506,7 @@ async function suzThumbs(){
   SUZ.img=img; SUZ.busy=false; if(curTab()==='suzuya') renderSuzuya();
 }
 function renderKamar(){
-  const me=kmMe(); KM.who=KM.who||me; const n=KM.who, mine=n===me, room=kmRoom(n), r=S.rooms[n];
+  const me=kmMe(); KM.who=KM.who||me; const n=KM.who, mine=n===me, room=kmRoom(n), r=S.rooms[n]; kmUseRoom(room);
   $('#kmWho').innerHTML=BAND.concat(BAND.includes(me)?[]:[me]).map(x=>`<button class="small ${x===n?'sel':''}" data-kw="${esc(x)}">${esc(x===me?'Kamar kau':x)}</button>`).join('');
   $('#kmTitle').textContent=mine?'Kamar kau':`Kamar ${n}`;
   const cap=$('#kmCap'); if(cap) cap.textContent=`Kamar ${n} · 2002`; // the 2D painter only runs until 3D is ready, so the caption is set here
@@ -5521,8 +5541,8 @@ function kmSave(room){ room.at=new Date().toISOString(); S.rooms[kmMe()]=room; s
 function kmMine(){ const me=kmMe(); const r=kmRoom(me); r.v=3; return S.rooms[me]===r?r:JSON.parse(JSON.stringify(r)); }
 function kmTapSpot(px,py,def){
   // floor point under the finger, or the wall point for wall items
-  if(def.zone==='wall'){ if(px<ISO.ox){ const y=(ISO.ox-px)/ISO.TW, z=(ISO.oy+y*ISO.TH-py)/ISO.ZH; return {x:Math.round(12-y-def.w/2), y:Math.round(9.6-z-def.h/2)}; }
-    const x=(px-ISO.ox)/ISO.TW, z=(ISO.oy+x*ISO.TH-py)/ISO.ZH; return {x:Math.round(12+x-def.w/2), y:Math.round(9.6-z-def.h/2)}; }
+  if(def.zone==='wall'){ if(px<ISO.ox){ const y=(ISO.ox-px)/ISO.TW, z=(ISO.oy+y*ISO.TH-py)/ISO.ZH; return {x:Math.round(ISO.N-y-def.w/2), y:Math.round(9.6-z-def.h/2)}; }
+    const x=(px-ISO.ox)/ISO.TW, z=(ISO.oy+x*ISO.TH-py)/ISO.ZH; return {x:Math.round(ISO.N+x-def.w/2), y:Math.round(9.6-z-def.h/2)}; }
   const a=(px-ISO.ox)/ISO.TW, b=(py-ISO.oy)/ISO.TH; return {fx:(a+b)/2, fy:(b-a)/2};
 }
 function kmPlaceAt(it,px,py){
