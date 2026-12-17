@@ -5187,11 +5187,13 @@ function hlRoadY(i,x,z){ const T=HL.sp, N=T.N, p=T.pts[i], t=T.tan[i], u=(x-p[0]
 // ground height anywhere: road height near the circuit, rolling hills and valleys further out, flat by the helipad
 function hlRaw(x,z,stepK){ const sp=HL.sp, N=sp.N; let d=1e9, bi=0; for(let k=0;k<N;k+=stepK){ const p=sp.pts[k], q=(p[0]-x)**2+(p[1]-z)**2; if(q<d){ d=q; bi=k; } } d=Math.sqrt(d);
   for(let k=bi-stepK;k<=bi+stepK;k++){ const p=sp.pts[(k+N)%N], q=(p[0]-x)**2+(p[1]-z)**2; if(q<d*d){ d=Math.sqrt(q); bi=(k+N)%N; } }
-  const ry=sp.y[bi], w0=Math.min(1,Math.max(0,(d-HL_WALL-3)/38)), w=w0*w0*(3-2*w0);
+  let ry=sp.y[bi];   // inside tight bends several stretches of road are equally near: never rise above any of them, so the road is never buried
+  if(d<HL_WALL+22){ const R2=(HL_WALL+5)**2; for(let j=0;j<N;j++){ const p=sp.pts[j]; if((p[0]-x)**2+(p[1]-z)**2<R2) ry=Math.min(ry,sp.y[j]); } }
+  const w0=Math.min(1,Math.max(0,(d-HL_WALL-3)/38)), w=w0*w0*(3-2*w0);
   const hills=11*Math.sin(x*.019+1)*Math.cos(z*.016-.4)+5*Math.sin(x*.043+z*.031)+2*Math.sin(x*.09-z*.07), far=Math.max(0,d-70)/200;
-  return ry*(1-w)+(ry*.4+hills+far*far*40)*w; }
+  HL._d=d; return ry*(1-w)+(ry*.4+hills+far*far*40)*w; }
 function hlTerrain(x,z,stepK){ const H=HL.H, dh=Math.hypot(x-H[0],z-H[1]); if(dh>48) return hlRaw(x,z,stepK||4);
-  if(HL.padY==null) HL.padY=hlRaw(H[0],H[1],2); const f=Math.min(1,Math.max(0,(48-dh)/20)); return hlRaw(x,z,stepK||4)*(1-f)+HL.padY*f; }
+  if(HL.padY==null) HL.padY=hlRaw(H[0],H[1],2); const r=hlRaw(x,z,stepK||4), f=Math.min(1,Math.max(0,(48-dh)/20))*Math.min(1,Math.max(0,(HL._d-HL_WALL-4)/10)); return r*(1-f)+HL.padY*f; }   // the pad's flat ground stops short of the road
 // ---------- simulation (fixed 60 Hz, same on every phone) ----------
 const HL_W=8, HL_WALL=14;
 // three cars, three characters: top/acc on dirt road and on grass, grip, handbrake grip, steering, flight gravity
@@ -5222,11 +5224,12 @@ function hlStep(car,inp,dt){
   car.vx=fx*vf+rx*vr; car.vz=fz*vf+rz*vr; car.x+=car.vx*dt; car.z+=car.vz*dt;
   if(Math.abs(lat)>HL_WALL){ const s=Math.sign(lat), nx=tn[1]*s, nz=-tn[0]*s; car.x-=nx*(Math.abs(lat)-HL_WALL); car.z-=nz*(Math.abs(lat)-HL_WALL); // tyre wall
     const vn=car.vx*nx+car.vz*nz; if(vn>0){ car.vx-=1.5*vn*nx; car.vz-=1.5*vn*nz; car.vx*=.7; car.vz*=.7; HL.bump=.25; } }
-  { const N=T.N, ni0=hlNear(car), gy=hlRoadY(ni0,car.x,car.z), Y=k=>T.y[(ni0+k+N)%N], va=car.vx*tn[0]+car.vz*tn[1];
+  { const N=T.N, ni0=hlNear(car), gr=hlRoadY(ni0,car.x,car.z), gy=Math.abs(lat)>HL_W+2?Math.max(gr,hlTerrain(car.x,car.z,4)-.12):gr, Y=k=>T.y[(ni0+k+N)%N], va=car.vx*tn[0]+car.vz*tn[1];
     const slope=(Y(3)-Y(-3))/6, kap=(Y(4)-2*Y(0)+Y(-4))/16, gv=slope*va, G=26, GA=K.ga;   // smooth slope and curvature of the road, ~1 m samples
     if(car.y==null) car.y=gy; car.vy=car.vy||0;
     if(car.air){ car.vy-=GA*dt; car.y+=car.vy*dt; if(car.airT>.1) car.pitch+=((car.vy>0?.08:-.18)-car.pitch)*dt*1.4; car.airT=(car.airT||0)+dt;
       if(car.y<=gy){ car.land=car.airT>.12?Math.min(1,Math.max(0,(gv-car.vy)/12)):0; car.y=gy; car.air=false; car.vy=gv; } }
+    else if(car.y-gy>.35){ car.air=true; car.airT=0; car.vy=Math.min(0,car.vy); }   // rolled off a bank onto lower ground
     else if(va*va*-kap>G*1.1&&Math.abs(va)>16){ car.air=true; car.airT=0; car.vy=Math.max(gv,0)+Math.abs(va)*.06; car.y=gy; }    // fast over a crest: lift off
     else { car.y=gy; car.vy=gv; car.pitch=Math.atan(slope*Math.sign(va||1)); } }
   car.slip=Math.atan2(Math.abs(vr),Math.abs(vf)+.01);
@@ -5312,6 +5315,12 @@ function hlWorld(){
   for(let i=0;i<=N;i++){ const p=sp.pts[i%N], t=sp.tan[i%N], nx=t[1], nz=-t[0]; pos.push(p[0]+nx*W,sp.y[i%N]+.06,p[1]+nz*W, p[0]-nx*W,sp.y[i%N]+.06,p[1]-nz*W); uv.push(0,sp.s[i]/22,1,sp.s[i]/22); if(i<N) idx.push(2*i,2*i+1,2*i+2,2*i+1,2*i+3,2*i+2); }
   const rg=new T.BufferGeometry(); rg.setAttribute('position',new T.Float32BufferAttribute(pos,3)); rg.setAttribute('uv',new T.Float32BufferAttribute(uv,2)); rg.setIndex(idx); rg.computeVertexNormals();
   const road=new T.Mesh(rg,new T.MeshStandardMaterial({map:dirt,roughness:1})); road.receiveShadow=true; sc.add(road);
+  { const bp=[], bu=[], bi=[]; for(let i=0;i<=N;i++){ const p=sp.pts[i%N], t=sp.tan[i%N], nx=t[1], nz=-t[0], y=sp.y[i%N];
+      for(const sd of [1,-1]) bp.push(p[0]+nx*sd*W,y+.05,p[1]+nz*sd*W, p[0]+nx*sd*(W+3.2),y-3.4,p[1]+nz*sd*(W+3.2));
+      bu.push(0,sp.s[i]/22,.15,sp.s[i]/22,1,sp.s[i]/22,.85,sp.s[i]/22);
+      if(i<N){ const a=4*i, b=4*(i+1); bi.push(a,b,a+1, b,b+1,a+1, a+2,a+3,b+2, b+2,a+3,b+3); } }
+    const bg=new T.BufferGeometry(); bg.setAttribute('position',new T.Float32BufferAttribute(bp,3)); bg.setAttribute('uv',new T.Float32BufferAttribute(bu,2)); bg.setIndex(bi); bg.computeVertexNormals();
+    const bank=new T.Mesh(bg,new T.MeshStandardMaterial({map:dirt,color:'#c9a27a',roughness:1,side:T.DoubleSide})); bank.receiveShadow=true; bank.userData.noLift=bank.userData.noInk=true; sc.add(bank); }
   // tyre walls on the outside of every corner
   const tyreG=new T.TorusGeometry(.42,.2,10,18); tyreG.rotateX(Math.PI/2);
   const tyres=new T.InstancedMesh(tyreG,new T.MeshStandardMaterial({color:'#1c1c1c',roughness:.9}),1600), band=new T.InstancedMesh(new T.CylinderGeometry(.62,.62,.12,18),new T.MeshStandardMaterial({color:'#ffffff',roughness:.6}),1600), m4=new T.Matrix4(); let nt=0,nb=0;
@@ -5319,8 +5328,8 @@ function hlWorld(){
     const x=p[0]+t[1]*side*(HL_WALL+.7), z=p[1]-t[0]*side*(HL_WALL+.7); for(let k=0;k<3;k++){ m4.makeTranslation(x,.2+k*.4,z); tyres.setMatrixAt(nt++,m4); }
     m4.makeTranslation(x,1.24,z); band.setMatrixAt(nb,m4); band.setColorAt(nb++,new T.Color(((i/3)|0)%2?'#d23b2b':'#f4f0e2')); }
   const postG=new T.BoxGeometry(.18,1.1,.18), capG=new T.BoxGeometry(.2,.22,.2), posts=new T.InstancedMesh(postG,new T.MeshStandardMaterial({color:'#f4f0e2',roughness:.6}),900), caps=new T.InstancedMesh(capG,new T.MeshStandardMaterial({color:'#e0241e',emissive:'#5a0806',roughness:.4}),900); let np=0;
-  for(let i=0;i<N;i+=9) for(const sd of [-1,1]){ const p=sp.pts[i], t=sp.tan[i], x=p[0]+t[1]*sd*(HL_W+2.6), z=p[1]-t[0]*sd*(HL_W+2.6); m4.makeTranslation(x,.55,z); posts.setMatrixAt(np,m4); m4.makeTranslation(x,1.0,z); caps.setMatrixAt(np++,m4); }
-  posts.count=caps.count=np; posts.castShadow=true; sc.add(posts,caps);
+  for(let i=0;i<N;i+=9) for(const sd of [-1,1]){ const p=sp.pts[i], t=sp.tan[i], x=p[0]+t[1]*sd*(HL_W+2.6), z=p[1]-t[0]*sd*(HL_W+2.6); m4.makeTranslation(x,sp.y[i]+.55,z); posts.setMatrixAt(np,m4); m4.makeTranslation(x,sp.y[i]+1.0,z); caps.setMatrixAt(np++,m4); }
+  posts.count=caps.count=np; posts.castShadow=true; posts.userData.noLift=caps.userData.noLift=true; sc.add(posts,caps);
   tyres.count=nt; band.count=nb; tyres.castShadow=band.castShadow=true; tyres.receiveShadow=true; sc.add(tyres,band);
   // grass tufts along the verges
   const tuftT=hlTex((c,w,h)=>{ c.clearRect(0,0,w,h); for(let i=0;i<46;i++){ const x=w*.1+rnd()*w*.8, hh=h*(.4+rnd()*.6); c.strokeStyle=['#5a7a2a','#7a9a3a','#9aaa4a','#4a6a22'][i%4]; c.lineWidth=2+rnd()*2; c.beginPath(); c.moveTo(x,h); c.quadraticCurveTo(x+(rnd()-.5)*14,h-hh*.6,x+(rnd()-.5)*26,h-hh); c.stroke(); } },128,128,1); tuftT.repeat.set(1,1);
@@ -5362,14 +5371,14 @@ function hlWorld(){
   const bn=new T.Mesh(new T.BoxGeometry(HL_W*2+6.5,1.7,.25),new T.MeshStandardMaterial({map:ban,roughness:.6})); bn.position.y=10.8; bn.castShadow=true; gnt.add(bn);   // high enough that the chase camera passes under it gnt.position.set(s0[0],0,s0[1]); gnt.rotation.y=yaw0; sc.add(gnt);
   const chk=hlTex((c,w,h)=>{ const n=10; for(let i=0;i<n;i++) for(let j=0;j<2;j++){ c.fillStyle=(i+j)%2?'#111':'#fff'; c.fillRect(i*w/n,j*h/2,w/n,h/2); } },256,64,1); chk.repeat.set(1,1);
   const line=new T.Mesh(new T.PlaneGeometry(HL_W*2+3,1.8),new T.MeshStandardMaterial({map:chk,roughness:.9})); line.rotation.x=-Math.PI/2; const lg=new T.Group(); lg.add(line); lg.position.set(s0[0],.05,s0[1]); lg.rotation.y=yaw0; lg.userData.noInk=true; sc.add(lg);
-  { const m=new T.Matrix4(), v=new T.Vector3(); sc.children.forEach(o=>{ if(before.has(o)||o===ground||o===road) return;
+  { const m=new T.Matrix4(), v=new T.Vector3(); sc.children.forEach(o=>{ if(before.has(o)||o===ground||o===road||o.userData.noLift) return;
       if(o.isInstancedMesh){ for(let k=0;k<o.count;k++){ o.getMatrixAt(k,m); v.setFromMatrixPosition(m); m.elements[13]+=hlTerrain(v.x,v.z); o.setMatrixAt(k,m); } o.instanceMatrix.needsUpdate=true; o.computeBoundingSphere&&o.computeBoundingSphere(); }
       else { o.position.y+=hlTerrain(o.position.x,o.position.z); o.userData.y0=o.position.y; } }); }
   // puddles: irregular shiny water patches lying on the road surface, with a darker wet rim
-  { const wm=new T.MeshStandardMaterial({color:'#3f93e0',emissive:'#2a78c8',emissiveIntensity:.45,roughness:.06,metalness:.1,envMapIntensity:2.5,transparent:true,opacity:.92,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}),
-      rim=new T.MeshStandardMaterial({color:'#6a4626',roughness:.5,transparent:true,opacity:.55,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
+  { const wm=new T.MeshStandardMaterial({color:'#2f8be6',emissive:'#1f6fd0',emissiveIntensity:.7,roughness:.08,metalness:0,envMapIntensity:2.5,transparent:true,opacity:.92,depthWrite:false}),
+      rim=new T.MeshStandardMaterial({color:'#6a4626',roughness:.5,transparent:true,opacity:.55,depthWrite:false});
     sp.pud.forEach((q,k)=>{ const pr=klRand(500+k), sh=[...Array(28)].map(()=>.75+pr()*.35);
-      [[rim,1.25,.07],[wm,1,.09]].forEach(([mat,scl,lift])=>{ const pos=[q.x,hlRoadY(q.i,q.x,q.z)+lift,q.z], idx=[];
+      [[rim,1.25,.1],[wm,1,.13]].forEach(([mat,scl,lift])=>{ const pos=[q.x,hlRoadY(q.i,q.x,q.z)+lift,q.z], idx=[];
         for(let a=0;a<28;a++){ const an=a/28*Math.PI*2, rr=q.r*scl*(sh[a]+sh[(a+1)%28])/2, x=q.x+Math.cos(an)*rr, z=q.z+Math.sin(an)*rr*.7;
           let bi=q.i, bd=1e9; for(let j=-12;j<=12;j++){ const m=(q.i+j+N)%N, pp=sp.pts[m], dd=(pp[0]-x)**2+(pp[1]-z)**2; if(dd<bd){ bd=dd; bi=m; } }
           pos.push(x,hlRoadY(bi,x,z)+lift,z); idx.push(0,1+(a+1)%28,1+a); }
