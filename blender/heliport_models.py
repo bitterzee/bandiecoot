@@ -208,6 +208,7 @@ for k in range(2):
 finish('heli_tail')
 
 # ---------------- vegetation, houses and trackside ----------------
+RES = .75   # hundreds of copies of these go on screen: keep them low-poly
 rod((0, 0, 0), (.3, .2, 5.5), .32, '#6b4a2b')                            # rubber tree trunk
 rod((.2, .1, 3.6), (1.6, .8, 5.2), .14, '#6b4a2b')
 rod((.2, .1, 4.0), (-1.4, -.6, 5.6), .14, '#6b4a2b')
@@ -225,6 +226,7 @@ finish('tree_palm')
 for (x, y, z, r) in ((0, 0, .6, .9), (.7, .3, .5, .7), (-.6, .2, .45, .65), (.1, -.6, .5, .7)):
     sph(x, y, z, r, '#4a7a2a', sc=(1, 1, .8), seg=10)
 finish('bush')
+RES = 1.8
 box(-4, 4, -3, 3, 0, .5, '#d8d4c8', .03)                                 # camp house: plinth
 box(-3.8, 3.8, -2.8, 2.8, .5, 3.2, '#f4f0e2', .04)                       # walls
 for u in (-2.4, -.8, .8, 2.4):
