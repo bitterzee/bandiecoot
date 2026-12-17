@@ -116,7 +116,7 @@ box(-.5, .5, -2.12, -1.98, .96, 1.02, TBLUE_D, .02)                             
 finish('timor')
 
 # ---------------- early-90s Toyota Kijang (boxy MPV), 4.3 m, wheels at v 1.38 / -1.05, u ±.76 ----------------
-KCREAM, KSTRIPE, KGREY = '#e4dcc2', '#8a3a1c', '#5a5a5e'
+KCREAM, KSTRIPE, KGREY = '#8f9499', '#8a3a1c', '#45464a'
 box(-.84, .84, -2.08, 2.12, .4, 1.06, KCREAM, .07)                                                                                    # flat-sided body
 side([(1.5, 1.04), (2.1, .98), (2.12, 1.08), (1.55, 1.14)], -.82, .82, KCREAM, .02)                                                   # short sloping bonnet
 box(-.8, .8, -2.04, 1.5, 1.04, 1.68, GLASS, .04)                                                                                       # tall upright glass

@@ -5281,7 +5281,7 @@ function hlInk(root,w=.0042){ const T=HL.T, add=[]; root.traverse(o=>{ if(!o.isM
   add.forEach(([p,k])=>p.add(k)); return root; }
 function hlMat(m,tint,opacity=1){ const T=HL.T, n=(m&&m.name)||'', g=n.match(/^g_([0-9a-f]{6})_([\d.]+)/), c=n.match(/^c_([0-9a-f]{6})/), hex='#'+(g?g[1]:c?c[1]:'888888'), key=n+(tint||'')+opacity;
   HL.mats=HL.mats||{}; if(HL.mats[key]) return HL.mats[key];
-  const paint=hex==='#c8141e'||hex==='#1f4fb0'||hex==='#e4dcc2', mt=hlHalftone(new T.MeshToonMaterial({color:paint&&tint?tint:hex==='#c8141e'?'#e0141e':hex,gradientMap:hlRamp(),
+  const paint=hex==='#c8141e'||hex==='#1f4fb0'||hex==='#8f9499', mt=hlHalftone(new T.MeshToonMaterial({color:paint&&tint?tint:hex==='#c8141e'?'#e0141e':hex,gradientMap:hlRamp(),
     emissive:g?new T.Color(hex):new T.Color(0),emissiveIntensity:g?+g[2]:0,transparent:opacity<1,opacity,depthWrite:opacity>=1}));
   return HL.mats[key]=mt; }
 function hlModel(name,tint,opacity){ const src=HL.M&&HL.M[name]; if(!src) return null; const o=new HL.T.Group(), c=src.clone(true); o.add(c);
@@ -5501,7 +5501,7 @@ function renderHeliport(){
   $('#hlAlert').innerHTML=alerts.map(r=>`<div class="hlAlert">🚨 ${esc(r.name)} mengalahkan hantu kau: ${hlFmt(r.ms)}</div>`).join('');
   if(alerts.length) try{ localStorage.setItem('bc.hlSeen',new Date().toISOString()); }catch(e){}
   $('#hlBoard').innerHTML=`<div class="qzH3">Rekor ${HL.laps} lap</div><table class="qzTbl">${b.length?b.map((r,i)=>`<tr class="${r.name===me?'me':''}"><td>${i===0?'👑':i+1+'.'} <span style="color:${HL_COLS[r.name]||'inherit'}">●</span> ${esc(r.name)}<br><small class="hint">${(HL_CARS[r.car]||HL_CARS.vitara).name} · drift ${r.drift||0} · ${r.runs||1}× main</small></td><td>${hlFmt(r.ms)}${r.name!==me?`<br><button class="small" data-hl="chase" data-n="${esc(r.name)}">Kejar</button>`:''}</td></tr>`).join(''):'<tr><td class="no">Belum ada rekor. Jadi yang pertama.</td></tr>'}</table>`;
-  { const cur=HL.carType||hlCarType(), col={vitara:'#c8141e',timor:'#1f4fb0',kijang:'#e4dcc2'}, bar=v=>`<span class="bar"><span style="width:${v*20}%"></span></span>`;
+  { const cur=HL.carType||hlCarType(), col={vitara:'#c8141e',timor:'#1f4fb0',kijang:'#8f9499'}, bar=v=>`<span class="bar"><span style="width:${v*20}%"></span></span>`;
     $('#hlGarage').innerHTML=Object.entries(HL_CARS).map(([k,c])=>`<button class="hlCarBtn ${k===cur?'on':''}" data-hl="car" data-car="${k}"><b><i style="background:${col[k]}"></i>${c.name}</b>
       <small>Laju ${bar(c.stat[0])}</small><small>Tarikan ${bar(c.stat[1])}</small><small>Rumput ${bar(c.stat[2])}</small><small>Cengkeram ${bar(c.stat[3])}</small></button>`).join('')+`<p class="hint" style="grid-column:1/-1;margin:2px 0 0">${HL_CARS[cur].desc}</p>`; }
   $('#hlStartBtn').textContent=b.filter(r=>r.name!==me).length?`▶ Balapan lawan ${b.filter(r=>r.name!==me).length} hantu`:'▶ Balapan';
