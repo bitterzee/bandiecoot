@@ -5433,10 +5433,10 @@ function hlHit(d,freq,type,v,low){ if(!HLS.on||!AC) return; const a=AC, t=a.curr
   if(low){ const o=a.createOscillator(), og=a.createGain(); o.type='sine'; o.frequency.setValueAtTime(low,t); o.frequency.exponentialRampToValueAtTime(low*.45,t+d); og.gain.setValueAtTime(v*1.4,t); og.gain.exponentialRampToValueAtTime(.001,t+d); o.connect(og); og.connect(MASTER); o.start(t); o.stop(t+d+.05); } }
 function hlSndStart(){ HLS.beep=4; HLS.lastGear=1; if(!HLS.on) return; try{ hlSndBuild(); const a=AC; HLS.bus.gain.setTargetAtTime(1,a.currentTime,.2); }catch(e){}
   if(!HLS.music){ HLS.music=new Audio(); HLS.music.loop=true; HLS.music.preload='auto'; HLS.music.crossOrigin='anonymous'; }
-  const m=HLS.music; m.volume=.42; const go=()=>{ if(HLS.url&&m.src!==HLS.url) m.src=HLS.url; if(m.src){ m.currentTime=m.currentTime||0; m.play().catch(()=>{}); } };
+  const m=HLS.music; m.volume=.21; const go=()=>{ if(HLS.url&&m.src!==HLS.url) m.src=HLS.url; if(m.src){ m.currentTime=m.currentTime||0; m.play().catch(()=>{}); } };
   if(HLS.url) go(); else hlSongPrep().then(()=>{ if(HL.state==='race'&&HLS.on) go(); }); }
 function hlSndStop(){ if(HLS.bus&&AC) HLS.bus.gain.setTargetAtTime(0,AC.currentTime,.08); if(HLS.music) HLS.music.pause(); }
-function hlSndFinish(){ if(!HLS.on) return; [523,659,784,1047].forEach((f,i)=>hlBeep(f,.5,'square',.18,i*.13)); if(HLS.bus&&AC) HLS.bus.gain.setTargetAtTime(.25,AC.currentTime,.4); if(HLS.music) HLS.music.volume=.6; }
+function hlSndFinish(){ if(!HLS.on) return; [523,659,784,1047].forEach((f,i)=>hlBeep(f,.5,'square',.18,i*.13)); if(HLS.bus&&AC) HLS.bus.gain.setTargetAtTime(.25,AC.currentTime,.4); if(HLS.music) HLS.music.volume=.3; }
 function hlSndToggle(){ HLS.on=!HLS.on; try{ localStorage.setItem('bc.hlsnd',HLS.on?'1':'0'); }catch(e){} document.querySelectorAll('.hlSnd').forEach(b=>b.textContent=HLS.on?'🔊':'🔇'); if(HLS.on){ if(HL.state==='race') hlSndStart(); } else hlSndStop(); }
 function hlSndFrame(c,inp,kmh){ if(!HLS.on||!HLS.bus||!AC) return; const a=AC, t=a.currentTime, K=c.type||'vitara';
   // countdown beeps: 3, 2, 1 low, then a high GAS!
