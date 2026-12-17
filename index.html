@@ -5271,8 +5271,9 @@ function hlWorld(){
     const r=rnd(), near=!hlOffTrack(x,z,70); if(r<.5&&trees.length<420) trees.push({x,z,s:.8+rnd()*.7,r:rnd()*6}); else if(r<.68&&palms.length<160) palms.push({x,z,s:.9+rnd()*.5,r:rnd()*6}); else if(near&&bushes.length<260) bushes.push({x,z,s:.7+rnd()*1.1,r:rnd()*6}); }
   hlScatter('tree_rubber',trees); hlScatter('tree_palm',palms); hlScatter('bush',bushes);
   // camp life past the trees: houses, two nodding pump jacks, spectators by the start, sponsor boards
-  hlScatter('house',[[-95,40,.5],[-95,70,.5],[-92,100,1.9],[150,150,-.8],[175,120,-.8]].map(([x,z,r])=>({x:C[0]+x,z:C[1]+z,s:1,r})));
-  HL.pj=[[-40,-75,.4],[165,10,-1.2]].map(([x,z,r])=>{ const b=hlModel('pj_base'); if(!b) return null; b.position.set(C[0]+x,0,C[1]+z); b.rotation.y=r; sc.add(b);
+  const clear=(x,z,m)=>{ let k=0; while(!hlOffTrack(x,z,m)&&k++<60){ const dx=x-C[0], dz=z-C[1], l=Math.hypot(dx,dz)||1; x+=dx/l*4; z+=dz/l*4; } return [x,z]; };
+  hlScatter('house',[[-125,10,.5],[-130,60,.5],[-120,115,1.9],[150,150,-.8],[175,95,-.8]].map(([x,z,r])=>{ const [px,pz]=clear(C[0]+x,C[1]+z,HL_WALL+16); return {x:px,z:pz,s:1,r}; }));
+  HL.pj=[[-40,-120,.4],[175,10,-1.2]].map(([x,z,r])=>{ const b=hlModel('pj_base'); if(!b) return null; const [px,pz]=clear(C[0]+x,C[1]+z,HL_WALL+12); b.position.set(px,0,pz); b.rotation.y=r; sc.add(b);
     const beam=hlModel('pj_beam'); beam.position.set(0,4.2,0); b.add(beam); const cr=hlModel('pj_crank'); cr.position.set(0,1.6,-2.8); b.add(cr); return {beam,cr}; }).filter(Boolean);
   const s0=sp.pts[0], t0=sp.tan[0], nx0=t0[1], nz0=-t0[0], yaw0=Math.atan2(t0[0],t0[1]);
   [[-1,8],[-1,-8],[1,0]].forEach(([sd,along])=>{ const cr=hlModel('crowd'); if(!cr) return; cr.position.set(s0[0]+nx0*sd*(HL_WALL+4)+t0[0]*along,0,s0[1]+nz0*sd*(HL_WALL+4)+t0[1]*along); cr.rotation.y=yaw0+(sd>0?-Math.PI/2:Math.PI/2); sc.add(cr); HL.crowd=(HL.crowd||[]).concat(cr); });
@@ -5283,10 +5284,10 @@ function hlWorld(){
     const bd=new T.Mesh(new T.BoxGeometry(12,1.6,.15),[0,1,2,3,4,5].map(f=>f===4||f===5?new T.MeshStandardMaterial({map:bt,roughness:.6}):new T.MeshStandardMaterial({color:'#333'}))); bd.position.set(p[0]+t[1]*sd*(HL_WALL+2.2),1.2,p[1]-t[0]*sd*(HL_WALL+2.2)); bd.rotation.y=Math.atan2(t[0],t[1])+Math.PI/2; bd.castShadow=true; sc.add(bd); }
   // start gantry
   const ban=hlTex((c,w,h)=>{ const g=c.createLinearGradient(0,0,0,h); g.addColorStop(0,'#e01c2a'); g.addColorStop(1,'#9a0d18'); c.fillStyle=g; c.fillRect(0,0,w,h); c.fillStyle='#f6d35a'; c.fillRect(0,h-12,w,12); c.fillStyle='#fff'; c.font=`bold ${h*.5}px Anton, Impact, sans-serif`; c.textAlign='center'; c.fillText('BALAPAN DI HELIPORT',w/2,h*.64); },1024,128,1); ban.repeat.set(1,1);
-  const gnt=new T.Group(), grey=new T.MeshStandardMaterial({color:'#3a3a3a',roughness:.5,metalness:.6}); [-1,1].forEach(sd=>{ const pl=new T.Mesh(new T.BoxGeometry(.5,7,.5),grey); pl.position.set(sd*(HL_W+3),3.5,0); pl.castShadow=true; gnt.add(pl); });
-  const bn=new T.Mesh(new T.BoxGeometry(HL_W*2+6.5,1.7,.25),new T.MeshStandardMaterial({map:ban,roughness:.6})); bn.position.y=6.4; bn.castShadow=true; gnt.add(bn); gnt.position.set(s0[0],0,s0[1]); gnt.rotation.y=yaw0; sc.add(gnt);
+  const gnt=new T.Group(), grey=new T.MeshStandardMaterial({color:'#3a3a3a',roughness:.5,metalness:.6}); [-1,1].forEach(sd=>{ const pl=new T.Mesh(new T.BoxGeometry(.5,11.5,.5),grey); pl.position.set(sd*(HL_W+3),5.75,0); pl.castShadow=true; gnt.add(pl); });
+  const bn=new T.Mesh(new T.BoxGeometry(HL_W*2+6.5,1.7,.25),new T.MeshStandardMaterial({map:ban,roughness:.6})); bn.position.y=10.8; bn.castShadow=true; gnt.add(bn);   // high enough that the chase camera passes under it gnt.position.set(s0[0],0,s0[1]); gnt.rotation.y=yaw0; sc.add(gnt);
   const chk=hlTex((c,w,h)=>{ const n=10; for(let i=0;i<n;i++) for(let j=0;j<2;j++){ c.fillStyle=(i+j)%2?'#111':'#fff'; c.fillRect(i*w/n,j*h/2,w/n,h/2); } },256,64,1); chk.repeat.set(1,1);
-  const line=new T.Mesh(new T.PlaneGeometry(HL_W*2+3,1.8),new T.MeshStandardMaterial({map:chk,roughness:.9})); line.rotation.x=-Math.PI/2; line.rotation.z=yaw0+Math.PI/2; line.position.set(s0[0],.05,s0[1]); sc.add(line);
+  const line=new T.Mesh(new T.PlaneGeometry(HL_W*2+3,1.8),new T.MeshStandardMaterial({map:chk,roughness:.9})); line.rotation.x=-Math.PI/2; const lg=new T.Group(); lg.add(line); lg.position.set(s0[0],.05,s0[1]); lg.rotation.y=yaw0; sc.add(lg);
   // dust puffs (soft sprites) and tyre marks
   const puff=hlTex((c,w,h)=>{ const g=c.createRadialGradient(w/2,h/2,2,w/2,h/2,w/2); g.addColorStop(0,'rgba(230,200,150,.9)'); g.addColorStop(.5,'rgba(215,180,130,.4)'); g.addColorStop(1,'rgba(215,180,130,0)'); c.fillStyle=g; c.fillRect(0,0,w,h); },64,64,1); puff.repeat.set(1,1);
   HL.dust=[]; for(let i=0;i<140;i++){ const m=new T.Sprite(new T.SpriteMaterial({map:puff,transparent:true,depthWrite:false,opacity:0})); m.visible=false; sc.add(m); HL.dust.push({m,life:0}); }
@@ -5347,7 +5348,7 @@ function hlLoop(){
       m4.compose(new T.Vector3(x,.07,z),q,new T.Vector3(1,1,1)); HL.marks.setMatrixAt(HL.markN%1400,m4); HL.markN++; }); HL.marks.count=Math.min(1400,HL.markN); HL.marks.instanceMatrix.needsUpdate=true; } }
   HL.dust.forEach(d=>{ if(d.life<=0) return; d.life-=el/1400; d.m.position.x+=d.vx*el/1000; d.m.position.z+=d.vz*el/1000; d.m.position.y+=el/1000*1.2; const s=1.2+(1-d.life)*4.5; d.m.scale.set(s,s,s); d.m.material.opacity=.55*d.life; if(d.life<=0) d.m.visible=false; });
   // chase camera, swinging out when the car slides
-  const cam=HL.cam, back=HL.state==='menu'?16:15+Math.min(4,Math.hypot(c.vx,c.vz)/10), ch=Math.atan2(c.vx,c.vz)*(Math.hypot(c.vx,c.vz)>3?.5:0)+c.h*(Math.hypot(c.vx,c.vz)>3?.5:1), tx=c.x-Math.sin(ch)*back, tz=c.z-Math.cos(ch)*back, ty=HL.state==='menu'?9:6.5+Math.min(2,Math.hypot(c.vx,c.vz)/20);
+  const cam=HL.cam, back=HL.state==='menu'?16:15+Math.min(4,Math.hypot(c.vx,c.vz)/10), ch=c.h+(Math.hypot(c.vx,c.vz)>3?.5*Math.atan2(Math.sin(Math.atan2(c.vx,c.vz)-c.h),Math.cos(Math.atan2(c.vx,c.vz)-c.h)):0), tx=c.x-Math.sin(ch)*back, tz=c.z-Math.cos(ch)*back, ty=HL.state==='menu'?9:6.5+Math.min(2,Math.hypot(c.vx,c.vz)/20);
   if(HL.state==='menu'){ const a=now*.0001, C=HL.C; cam.position.set(C[0]+Math.cos(a)*120,55,C[1]+Math.sin(a)*120); cam.lookAt(C[0],0,C[1]); }
   else { cam.position.x+=(tx-cam.position.x)*Math.min(1,el/90); cam.position.z+=(tz-cam.position.z)*Math.min(1,el/90); cam.position.y+=(ty-cam.position.y)*Math.min(1,el/200);
     if(HL.bump>0){ HL.bump-=el/1000; cam.position.y+=(Math.random()-.5)*.3; } cam.lookAt(c.x+Math.sin(c.h)*6,1.4,c.z+Math.cos(c.h)*6); }
