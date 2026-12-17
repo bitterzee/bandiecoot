@@ -5400,7 +5400,7 @@ function hlStart(only){
   if(!HL.ready) return; HL.only=only||null;
   HL.sc.children.filter(o=>o.userData.ghost).forEach(o=>HL.sc.remove(o));
   HL.gh=hlGhosts().map(r=>{ const m=hlCarMesh(HL_COLS[r.name]||'#ffffff',.45,r.car); m.add(hlLabel(r.name,HL_COLS[r.name]||'#fff')); m.userData.ghost=true; HL.sc.add(m); return {r,m}; });
-  HL.st=hlNewCar(); HL.rec=[]; HL.t=-3000; HL.acc=0; HL.last=performance.now(); HL.state='race'; HL.result=null; HL.marks.count=0; HL.markN=0;
+  HL.st=hlNewCar(); HL.prev=null; HL.camYaw=null; HL.camSnap=true; HL.bump=0; HL.rec=[]; HL.t=-3000; HL.acc=0; HL.last=performance.now(); HL.state='race'; HL.result=null; HL.marks.count=0; HL.markN=0;
   $('#hlWrap').classList.add('full'); document.body.classList.add('noScroll'); hlSize(); renderHeliportHud();
 }
 function hlExit(){ HL.state='menu'; $('#hlWrap').classList.remove('full'); document.body.classList.remove('noScroll'); hlSize(); renderHeliport(); }
@@ -5454,6 +5454,7 @@ function hlLoop(){
   else { const want=rh+(spd>4?.45*wrap(Math.atan2(c.vx,c.vz)-rh):0);
     HL.camYaw=HL.camYaw==null?want:HL.camYaw+wrap(want-HL.camYaw)*(1-Math.exp(-dts*5));
     const back=14+Math.min(4,spd/12), tx=rx-Math.sin(HL.camYaw)*back, tz=rz-Math.cos(HL.camYaw)*back, ty=ry+5.4+Math.min(1.4,spd/32), kp=1-Math.exp(-dts*12), ky=1-Math.exp(-dts*3.5);
+    if(HL.camSnap){ cam.position.set(tx,ty,tz); HL.camSnap=false; }   // a new race starts right behind the car, no swoop from the old spot
     cam.position.x+=(tx-cam.position.x)*kp; cam.position.z+=(tz-cam.position.z)*kp; cam.position.y+=(ty-cam.position.y)*ky;
     { const gc=hlTerrain(cam.position.x,cam.position.z,8)+2.2, mx=(cam.position.x+rx)/2, mz=(cam.position.z+rz)/2, gm=hlTerrain(mx,mz,8)+1.6, need=Math.max(gc,2*gm-ry-1.4);
       if(cam.position.y<need) cam.position.y+=(need-cam.position.y)*Math.min(1,dts*14); }
