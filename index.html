@@ -260,6 +260,7 @@ body.noScroll{overflow:hidden}
 .hlDrift{position:absolute;left:0;right:0;top:16%;text-align:center;font-size:26px;color:#ffb347}
 #hlMini{position:absolute;right:10px;top:calc(max(10px,env(safe-area-inset-top)) + 44px);width:96px;height:96px;background:rgba(0,0,0,.35);border-radius:50%}
 .hlSpdBox{position:absolute;left:12px;top:calc(max(10px,env(safe-area-inset-top)) + 44px)}.hlSpdBox b{font-size:34px;font-weight:400}.hlSpdBox small{display:block;font-family:'Space Mono',monospace;font-size:10px}
+.hlSnd{right:56px!important;font-size:17px}
 .hlExit{pointer-events:auto;position:absolute;right:10px;top:max(8px,env(safe-area-inset-top));width:38px;height:38px;padding:0;border-radius:50%;background:rgba(0,0,0,.5);color:#fff;border:2px solid #fff}
 .hlPads{position:absolute;left:0;right:0;bottom:0;padding:0 12px max(14px,env(safe-area-inset-bottom));pointer-events:none}
 .hlPads>div{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:10px;pointer-events:auto}
@@ -868,13 +869,13 @@ body.ktNoScroll{overflow:hidden}
     <div class="panel">
       <span class="tape corner">tanah merah · belakang helipad</span>
       <h2>Balapan di Heliport</h2>
-      <p class="sub">Sirkuit tanah kecil keliling helipad camp. 3 lap, pakai Vitara merah. Lawannya hantu kawan-kawan: rekor terbaik mereka ikut jalan di lintasan.</p>
+      <p class="sub">Sirkuit tanah kecil keliling helipad camp. 3 lap, pilih Vitara, Timor atau Kijang. Lawannya hantu kawan-kawan: rekor terbaik mereka ikut jalan di lintasan.</p>
       <div id="hlAlert"></div>
       <div class="hlWrap" id="hlWrap">
         <canvas id="hlCv"></canvas>
         <div class="hlHud" id="hlHud"><div class="hlTop"><span class="hlLap">LAP 1/3</span><span class="hlT">0:00.0</span><span class="hlPos">P1</span></div>
           <div class="hlSpeed" id="hlSpeed"></div><div class="hlGo"></div><div class="hlFx"></div><div class="hlDrift"></div><canvas id="hlMini" width="160" height="160"></canvas><div class="hlSpdBox"><b class="hlSpd">0</b><small>km/j</small></div>
-          <button class="hlExit" data-hl="exit" aria-label="Keluar">✕</button></div>
+          <button class="hlExit" data-hl="exit" aria-label="Keluar">✕</button><button class="hlExit hlSnd" data-hl="snd" aria-label="Suara">🔊</button></div>
         <div class="hlPads" id="hlPads"><div class="hlL"><div class="hlSteer" id="hlSteer" aria-label="Setir: kiri dan kanan"><span data-side="l">◀</span><span data-side="r">▶</span></div></div>
           <div class="hlR"><div class="hlR2"><button data-pad="h" class="hb" aria-label="Rem tangan">REM<br>TANGAN</button><button data-pad="b" aria-label="Rem">REM</button></div><button data-pad="g" class="gas" aria-label="Gas">GAS</button></div></div>
         <div class="hlOver" id="hlOver" hidden></div>
@@ -5223,7 +5224,7 @@ function hlStep(car,inp,dt){
   if(inp.h&&sp>6) vf*=1-.35*dt;
   car.vx=fx*vf+rx*vr; car.vz=fz*vf+rz*vr; car.x+=car.vx*dt; car.z+=car.vz*dt;
   if(Math.abs(lat)>HL_WALL){ const s=Math.sign(lat), nx=tn[1]*s, nz=-tn[0]*s; car.x-=nx*(Math.abs(lat)-HL_WALL); car.z-=nz*(Math.abs(lat)-HL_WALL); // tyre wall
-    const vn=car.vx*nx+car.vz*nz; if(vn>0){ car.vx-=1.5*vn*nx; car.vz-=1.5*vn*nz; car.vx*=.7; car.vz*=.7; HL.bump=.25; } }
+    const vn=car.vx*nx+car.vz*nz; if(vn>0){ car.vx-=1.5*vn*nx; car.vz-=1.5*vn*nz; car.vx*=.7; car.vz*=.7; HL.bump=.25; HL.ev='wall'; } }
   { const N=T.N, ni0=hlNear(car), gr=hlRoadY(ni0,car.x,car.z), gy=Math.abs(lat)>HL_W+2?Math.max(gr,hlTerrain(car.x,car.z,4)-.12):gr, Y=k=>T.y[(ni0+k+N)%N], va=car.vx*tn[0]+car.vz*tn[1];
     const slope=(Y(3)-Y(-3))/6, kap=(Y(4)-2*Y(0)+Y(-4))/16, gv=slope*va, G=26, GA=K.ga;   // smooth slope and curvature of the road, ~1 m samples
     if(car.y==null) car.y=gy; car.vy=car.vy||0;
@@ -5235,7 +5236,7 @@ function hlStep(car,inp,dt){
   car.slip=Math.atan2(Math.abs(vr),Math.abs(vf)+.01);
   car.driftNow=sp>10&&car.slip>.2&&!car.off&&!car.air?sp*car.slip:0; car.drift+=car.driftNow*dt*10;
   const ni=hlNear(car), N=T.N;
-  if(car.idx>N*.85&&ni<N*.15&&car.cp===3){ car.lap++; car.cp=0; } else if(car.idx<N*.15&&ni>N*.85&&car.lap>0){ /* reversing over the line */ }
+  if(car.idx>N*.85&&ni<N*.15&&car.cp===3){ car.lap++; car.cp=0; HL.ev='lap'; } else if(car.idx<N*.15&&ni>N*.85&&car.lap>0){ /* reversing over the line */ }
   if(car.cp<3&&ni>N*(car.cp+1)/4&&ni<N*(car.cp+1)/4+40) car.cp++;
   car.idx=ni; car.dist=car.lap*T.L+T.s[ni]-(car.lap===0&&ni>N*.85?T.L:0);
 }
@@ -5409,11 +5410,53 @@ function hlStart(only){
   if(!HL.ready) return; HL.only=only||null;
   HL.sc.children.filter(o=>o.userData.ghost).forEach(o=>HL.sc.remove(o));
   HL.gh=hlGhosts().map(r=>{ const m=hlCarMesh(HL_COLS[r.name]||'#ffffff',.45,r.car); m.add(hlLabel(r.name,HL_COLS[r.name]||'#fff')); m.userData.ghost=true; HL.sc.add(m); return {r,m}; });
-  HL.st=hlNewCar(); HL.prev=null; HL.camYaw=null; HL.camSnap=true; HL.bump=0; HL.rec=[]; HL.t=-3000; HL.acc=0; HL.last=performance.now(); HL.state='race'; HL.result=null; HL.marks.count=0; HL.markN=0;
+  hlSndStart(); HL.st=hlNewCar(); HL.prev=null; HL.camYaw=null; HL.camSnap=true; HL.bump=0; HL.rec=[]; HL.t=-3000; HL.acc=0; HL.last=performance.now(); HL.state='race'; HL.result=null; HL.marks.count=0; HL.markN=0;
   $('#hlWrap').classList.add('full'); document.body.classList.add('noScroll'); hlSize(); renderHeliportHud();
 }
-function hlExit(){ HL.state='menu'; $('#hlWrap').classList.remove('full'); document.body.classList.remove('noScroll'); hlSize(); renderHeliport(); }
-function hlFinish(){
+function hlExit(){ hlSndStop(); HL.state='menu'; $('#hlWrap').classList.remove('full'); document.body.classList.remove('noScroll'); hlSize(); renderHeliport(); }
+// ---------- sound: Bandiecoot song on the radio, an engine that revs through the gears, gravel, skids and comic hits ----------
+const HLS={on:(()=>{ try{ return localStorage.getItem('bc.hlsnd')!=='0'; }catch(e){ return true; } })(),music:null,url:null};
+function hlSongPick(){ const t=Object.values(S.tracks||{}); return t.find(x=>/^house with flame$/i.test((x.title||'').trim()))||t.find(x=>/house with flame/i.test(x.title||''))||t.find(x=>/flame/i.test(x.title||''))||t[0]; }
+async function hlSongPrep(){ if(HLS.url) return; const t=hlSongPick(); if(!t||typeof rkUrl!=='function') return; try{ HLS.url=await rkUrl(t); HLS.song=t.title; }catch(e){} }
+function hlNoiseBuf(a){ if(HLS.nb) return HLS.nb; const b=a.createBuffer(1,a.sampleRate*2,a.sampleRate), d=b.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; return HLS.nb=b; }
+function hlSndBuild(){ if(HLS.bus) return; const a=ac(), bus=a.createGain(); bus.gain.value=0; bus.connect(MASTER); HLS.bus=bus;
+  const eF=a.createBiquadFilter(); eF.type='lowpass'; eF.frequency.value=900; eF.Q.value=4; const eG=a.createGain(); eG.gain.value=0; eF.connect(eG); eG.connect(bus);
+  const o1=a.createOscillator(), o2=a.createOscillator(), o3=a.createOscillator(); o1.type='sawtooth'; o2.type='square'; o3.type='sine'; const g2=a.createGain(); g2.gain.value=.35; const g3=a.createGain(); g3.gain.value=.8;
+  o1.connect(eF); o2.connect(g2); g2.connect(eF); o3.connect(g3); g3.connect(eG); [o1,o2,o3].forEach(o=>o.start());
+  const nz=()=>{ const n=a.createBufferSource(); n.buffer=hlNoiseBuf(a); n.loop=true; n.start(0,Math.random()*1.5); return n; };
+  const sF=a.createBiquadFilter(); sF.type='bandpass'; sF.frequency.value=1700; sF.Q.value=1.4; const sG=a.createGain(); sG.gain.value=0; nz().connect(sF); sF.connect(sG); sG.connect(bus);
+  const rF=a.createBiquadFilter(); rF.type='lowpass'; rF.frequency.value=380; const rG=a.createGain(); rG.gain.value=0; nz().connect(rF); rF.connect(rG); rG.connect(bus);
+  const wF=a.createBiquadFilter(); wF.type='bandpass'; wF.frequency.value=600; wF.Q.value=.7; const wG=a.createGain(); wG.gain.value=0; nz().connect(wF); wF.connect(wG); wG.connect(bus);
+  Object.assign(HLS,{o1,o2,o3,eF,eG,sF,sG,rF,rG,wG}); }
+function hlBeep(f,d,type='square',v=.25,at=0){ if(!HLS.on||!AC) return; const a=AC, t=a.currentTime+at, o=a.createOscillator(), g=a.createGain(); o.type=type; o.frequency.value=f; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(v,t+.01); g.gain.exponentialRampToValueAtTime(.001,t+d); o.connect(g); g.connect(MASTER); o.start(t); o.stop(t+d+.05); }
+function hlHit(d,freq,type,v,low){ if(!HLS.on||!AC) return; const a=AC, t=a.currentTime, n=a.createBufferSource(), f=a.createBiquadFilter(), g=a.createGain(); n.buffer=hlNoiseBuf(a); f.type=type; f.frequency.value=freq; g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(.001,t+d); n.connect(f); f.connect(g); g.connect(MASTER); n.start(t,Math.random()); n.stop(t+d+.05);
+  if(low){ const o=a.createOscillator(), og=a.createGain(); o.type='sine'; o.frequency.setValueAtTime(low,t); o.frequency.exponentialRampToValueAtTime(low*.45,t+d); og.gain.setValueAtTime(v*1.4,t); og.gain.exponentialRampToValueAtTime(.001,t+d); o.connect(og); og.connect(MASTER); o.start(t); o.stop(t+d+.05); } }
+function hlSndStart(){ HLS.beep=4; HLS.lastGear=1; if(!HLS.on) return; try{ hlSndBuild(); const a=AC; HLS.bus.gain.setTargetAtTime(1,a.currentTime,.2); }catch(e){}
+  if(!HLS.music){ HLS.music=new Audio(); HLS.music.loop=true; HLS.music.preload='auto'; HLS.music.crossOrigin='anonymous'; }
+  const m=HLS.music; m.volume=.42; const go=()=>{ if(HLS.url&&m.src!==HLS.url) m.src=HLS.url; if(m.src){ m.currentTime=m.currentTime||0; m.play().catch(()=>{}); } };
+  if(HLS.url) go(); else hlSongPrep().then(()=>{ if(HL.state==='race'&&HLS.on) go(); }); }
+function hlSndStop(){ if(HLS.bus&&AC) HLS.bus.gain.setTargetAtTime(0,AC.currentTime,.08); if(HLS.music) HLS.music.pause(); }
+function hlSndFinish(){ if(!HLS.on) return; [523,659,784,1047].forEach((f,i)=>hlBeep(f,.5,'square',.18,i*.13)); if(HLS.bus&&AC) HLS.bus.gain.setTargetAtTime(.25,AC.currentTime,.4); if(HLS.music) HLS.music.volume=.6; }
+function hlSndToggle(){ HLS.on=!HLS.on; try{ localStorage.setItem('bc.hlsnd',HLS.on?'1':'0'); }catch(e){} document.querySelectorAll('.hlSnd').forEach(b=>b.textContent=HLS.on?'🔊':'🔇'); if(HLS.on){ if(HL.state==='race') hlSndStart(); } else hlSndStop(); }
+function hlSndFrame(c,inp,kmh){ if(!HLS.on||!HLS.bus||!AC) return; const a=AC, t=a.currentTime, K=c.type||'vitara';
+  // countdown beeps: 3, 2, 1 low, then a high GAS!
+  const sec=HL.t<0?Math.ceil(-HL.t/1000):0; if(sec!==HLS.beep){ if(sec>0&&sec<4) hlBeep(440,.18,'square',.22); else if(sec===0&&HLS.beep>0) hlBeep(880,.45,'square',.26); HLS.beep=sec; }
+  // engine: speed bands act as gears, rpm climbs within each band; the Kijang is a low diesel note, the Timor revs high
+  const base={vitara:42,timor:52,kijang:30}[K]||42, gears=[0,28,55,85,118,150,999], sp=Math.max(0,kmh); let g=1; while(g<6&&sp>gears[g]) g++;
+  const lo=gears[g-1], hi=Math.min(gears[g],205), r=Math.min(1,(sp-lo)/Math.max(1,hi-lo)), thr=inp.g?1:0, air=c.air?1:0;
+  const rpm=(c.air&&inp.g)?1.15:.25+.75*r+(thr?.08:0), f=base*(1+rpm*2.2);
+  if(g>HLS.lastGear&&HL.t>0){ HLS.eG.gain.setTargetAtTime(.04,t,.02); HLS.eG.gain.setTargetAtTime(.2,t+.09,.05); } HLS.lastGear=g;
+  HLS.o1.frequency.setTargetAtTime(f,t,.05); HLS.o2.frequency.setTargetAtTime(f*1.005,t,.05); HLS.o3.frequency.setTargetAtTime(f*.5,t,.05);
+  HLS.eF.frequency.setTargetAtTime(500+rpm*1500+thr*400,t,.08); HLS.eG.gain.setTargetAtTime(.1+thr*.12+rpm*.05,t,.08);
+  // gravel rumble with speed (louder on grass), tyre scrub when sliding, a whistle of wind in the air
+  const s=Math.min(1,sp/150); HLS.rG.gain.setTargetAtTime(air?0:s*(c.off?.5:.22),t,.1); HLS.rF.frequency.setTargetAtTime(c.off?260:420+s*300,t,.1);
+  HLS.sG.gain.setTargetAtTime(air?0:Math.min(.35,(c.driftNow||0)/120+(c.wet>.5?.15:0)),t,.06); HLS.sF.frequency.setTargetAtTime(c.wet>.5?900:1700,t,.1);
+  HLS.wG.gain.setTargetAtTime(air?.12+s*.1:0,t,.15);
+  // one-shot hits
+  if(HL.ev==='wall') hlHit(.25,320,'lowpass',.45,90); if(HL.ev==='lap') [784,988].forEach((f,i)=>hlBeep(f,.22,'square',.18,i*.11)); HL.ev=null;
+  if((c.land||0)>.2) hlHit(.3+.2*c.land,250,'lowpass',.3+.4*c.land,70);
+  if((c.wet||0)>.95&&!HLS.wet&&sp>12) hlHit(.45,1200,'highpass',.35); HLS.wet=(c.wet||0)>.95; }
+function hlFinish(){ hlSndFinish();
   const me=ME&&ME.name, ms=Math.round(HL.t), car=HL.st, mine=S.heliport[hlId(me)];
   const times=Object.values(S.heliport).filter(r=>r.track===HL.track&&r.name!==me).map(r=>({name:r.name,ms:r.ms})).concat([{name:me||'Kau',ms,me:true}]).sort((a,b)=>a.ms-b.ms);
   const pb=!mine||ms<mine.ms; HL.result={ms,pb,drift:Math.round(car.drift),times,prev:mine&&mine.ms};
@@ -5441,6 +5484,7 @@ function hlLoop(){
   }
   const c=HL.st||hlNewCar(), car=HL.car, P=HL.state==='race'&&HL.prev?HL.prev:c, al=HL.state==='race'?Math.min(1,HL.acc/(1000/60)):1;
   const rx=P.x+(c.x-P.x)*al, rz=P.z+(c.z-P.z)*al, rh=P.h+(c.h-P.h)*al, ry=(P.y||0)+((c.y||0)-(P.y||0))*al, spd=Math.hypot(c.vx,c.vz), wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+  if(HL.state==='race'){ const kmh0=Math.hypot(c.vx,c.vz)*3.6; hlSndFrame(c,hlInput(),kmh0); }
   car.rotation.order='YXZ'; car.position.set(rx,ry,rz); car.rotation.y=rh; car.rotation.x=-(c.pitch||0);
   car.userData.wheels.forEach(({piv,w},i)=>{ const r=w.rotation.x+(c.vx*Math.sin(c.h)+c.vz*Math.cos(c.h))*el/1000/(.38*((HL_CARS[c.type]||HL_CARS.vitara).ws))*(i%2?-1:1); w.rotation.x=isFinite(r)?r%(Math.PI*2):0; if(i<2) piv.rotation.y=c.steer*.5; { const ws=(HL_CARS[c.type]||HL_CARS.vitara).ws; piv.position.y+=((c.air&&c.airT>.1?.2:.38)*ws-piv.position.y)*.3; } });
   const fx=w=>{ const f=$('#hlHud .hlFx')||$('.hlFx'); if(!f||HL.state!=='race') return; f.textContent=w; f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); };
@@ -5515,7 +5559,7 @@ function renderHeliport(){
     $('#hlGarage').innerHTML=Object.entries(HL_CARS).map(([k,c])=>`<button class="hlCarBtn ${k===cur?'on':''}" data-hl="car" data-car="${k}"><b><i style="background:${col[k]}"></i>${c.name}</b>
       <small>Laju ${bar(c.stat[0])}</small><small>Tarikan ${bar(c.stat[1])}</small><small>Rumput ${bar(c.stat[2])}</small><small>Cengkeram ${bar(c.stat[3])}</small></button>`).join('')+`<p class="hint" style="grid-column:1/-1;margin:2px 0 0">${HL_CARS[cur].desc}</p>`; }
   $('#hlStartBtn').textContent=b.filter(r=>r.name!==me).length?`▶ Balapan lawan ${b.filter(r=>r.name!==me).length} hantu`:'▶ Balapan';
-  hlInit(); if(HL.ready) hlSize();
+  hlInit(); if(HL.ready) hlSize(); hlSongPrep(); document.querySelectorAll('.hlSnd').forEach(b=>b.textContent=HLS.on?'🔊':'🔇');
 }
 function hlSize(){ if(!HL.ready) return; const cv=HL.R.domElement, w=cv.parentNode.clientWidth||360, h=HL.state==='menu'?Math.round(w*.62):cv.parentNode.clientHeight||window.innerHeight; HL.R.setSize(w,h,false); cv.style.width='100%'; cv.style.height=h+'px'; HL.cam.aspect=w/h; HL.cam.updateProjectionMatrix(); }
 window.addEventListener('resize',()=>hlSize());
@@ -5533,6 +5577,7 @@ function hlBindKeys(){
     b.addEventListener('pointerdown',e=>{ b.setPointerCapture(e.pointerId); on(1)(e); }); b.addEventListener('pointerup',on(0)); b.addEventListener('pointercancel',on(0)); b.addEventListener('contextmenu',e=>e.preventDefault()); });
 }
 $('#tabHeliport').addEventListener('click',e=>{ const b=e.target.closest('[data-hl]'); if(!b) return; const a=b.dataset.hl;
+  if(a==='snd'){ hlSndToggle(); return; }
   if(a==='car'){ HL.carType=b.dataset.car; try{ localStorage.setItem('bc.hlcar',HL.carType); }catch(e){} if(HL.ready){ HL.sc.remove(HL.car); HL.car=hlCarMesh(null,1,HL.carType); HL.sc.add(HL.car); } renderHeliport(); }
   else if(a==='start') hlStart(); else if(a==='chase') hlStart(b.dataset.n); else if(a==='again') hlStart(HL.only); else if(a==='exit') hlExit(); });
 
