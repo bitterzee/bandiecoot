@@ -5475,7 +5475,7 @@ function hlHud(){
   el.querySelector('.hlDrift').textContent=c.driftNow>0?`DRIFT ${Math.round(c.drift)}`:'';
   el.querySelector('.hlGo').textContent=HL.t<0?['','1','2','3'][Math.ceil(-HL.t/1000)]||'':HL.t<700?'GAS!':'';
   // minimap
-  const mm=$('#hlMini'); if(mm){ const x=mm.getContext('2d'), sp=HL.sp, W=mm.width, H=mm.height; x.clearRect(0,0,W,H); const sx=v=>W/2+(v-HL.C[0])*W/240*.9, sz=v=>H/2-(v-HL.C[1])*H/240*.9;
+  const mm=$('#hlMini'); if(mm){ const x=mm.getContext('2d'), sp=HL.sp, W=mm.width, H=mm.height; x.clearRect(0,0,W,H); const sx=v=>W/2+(v-HL.C[0])*W/240*.9, sz=v=>H/2+(v-HL.C[1])*H/240*.9;
     if(!HL.miniBg||HL.miniBg.width!==W){ const b=HL.miniBg=document.createElement('canvas'); b.width=W; b.height=H; const y=b.getContext('2d');
       y.strokeStyle='rgba(255,240,210,.85)'; y.lineWidth=5; y.beginPath(); sp.pts.forEach((p,i)=>i?y.lineTo(sx(p[0]),sz(p[1])):y.moveTo(sx(p[0]),sz(p[1]))); y.closePath(); y.stroke();
       y.fillStyle='#6fb6ff'; sp.pud.forEach(q=>{ y.beginPath(); y.arc(sx(q.x),sz(q.z),2.2,0,7); y.fill(); }); }
