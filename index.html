@@ -819,7 +819,7 @@ body.ktNoScroll{overflow:hidden}
   <section id="tabSuzuya" hidden>
     <div class="panel">
       <div class="suzSign"><span>SUZUYA</span><small>toserba · lantai 1 sampai 3</small></div>
-      <p class="sub">Isi kamar kau di sini. Uangnya dari Kuis Senin &amp; Kamis: tiap poin kuis jadi Rp 100. Nggak ikut kuis, nggak bisa belanja.</p>
+      <p class="sub">Isi kamar kau di sini. Uangnya dari Kuis Senin &amp; Kamis: tiap poin kuis jadi Rp 100. Plus hadiah Balapan di Heliport tiap Minggu: juara 1 Rp 100.000, juara 2 Rp 60.000, juara 3 Rp 30.000.</p>
       <div id="suzBox"></div>
     </div>
   </section>
@@ -883,6 +883,7 @@ body.ktNoScroll{overflow:hidden}
       <div class="hlGarage" id="hlGarage"></div>
       <div class="row" style="gap:8px;margin:12px 0 4px;flex-wrap:wrap"><button class="big" id="hlStartBtn" data-hl="start">▶ Balapan</button></div>
       <p class="hint" id="hlMsg">Tips: tahan REM TANGAN sambil belok buat drift, lalu gas keluar tikungan. Keyboard: panah/WASD, Spasi = rem tangan.</p>
+      <div id="hlPrize" class="hlPrize"></div>
       <div id="hlBoard"></div>
     </div>
   </section>
@@ -5468,13 +5469,18 @@ function hlSndFrame(c,inp,kmh){ if(!HLS.on||!HLS.bus||!AC) return; if(AC.state!=
   if(HL.ev==='wall') hlHit(.25,320,'lowpass',.45,90); if(HL.ev==='lap') [784,988].forEach((f,i)=>hlBeep(f,.22,'square',.18,i*.11)); HL.ev=null;
   if((c.land||0)>.2) hlHit(.3+.2*c.land,250,'lowpass',.3+.4*c.land,70);
   if((c.wet||0)>.95&&!HLS.wet&&sp>12) hlHit(.45,1200,'highpass',.35); HLS.wet=(c.wet||0)>.95; }
+const HL_PRIZE=[1000,600,300], HL_PRIZE_FROM='2026-W51';   // points; ×Rp100 = Rp100.000 / 60.000 / 30.000
+function hlWeekBoard(wk){ return Object.values(S.heliport||{}).map(r=>{ const w=r.wk&&r.wk[wk]; if(w) return {name:r.name,ms:w.ms,car:w.car}; if(r.at&&weekKey(new Date(r.at))===wk) return {name:r.name,ms:r.ms,car:r.car}; return null; }).filter(Boolean).sort((a,b)=>a.ms-b.ms); }
+function hlPrizes(name){ const now=weekKey(), wks=new Set(); Object.values(S.heliport||{}).forEach(r=>{ Object.keys(r.wk||{}).forEach(k=>wks.add(k)); if(r.at) wks.add(weekKey(new Date(r.at))); });
+  return [...wks].filter(k=>k>=HL_PRIZE_FROM&&k<now).sort().map(k=>{ const i=hlWeekBoard(k).findIndex(x=>x.name===name); return i>=0&&i<3?{wk:k,subj:`Balapan Heliport · juara ${i+1}`,heli:i+1,c:HL_PRIZE[i]}:null; }).filter(Boolean); }
 function hlFinish(){ hlSndFinish();
   const me=ME&&ME.name, ms=Math.round(HL.t), car=HL.st, mine=S.heliport[hlId(me)];
   const times=Object.values(S.heliport).filter(r=>r.track===HL.track&&r.name!==me).map(r=>({name:r.name,ms:r.ms})).concat([{name:me||'Kau',ms,me:true}]).sort((a,b)=>a.ms-b.ms);
   const pb=!mine||ms<mine.ms; HL.result={ms,pb,drift:Math.round(car.drift),times,prev:mine&&mine.ms};
   if(me&&pb){ const beat=Object.values(S.heliport).filter(r=>r.track===HL.track&&r.name!==me&&r.ms>ms&&(!mine||r.ms<=mine.ms)).map(r=>r.name);
-    S.heliport[hlId(me)]={track:HL.track,name:me,ms,drift:Math.round(car.drift),car:HL.carType||'vitara',laps:HL.laps,beat,runs:((mine&&mine.runs)||0)+1,at:new Date().toISOString(),ghost:{dt:100,p:HL.rec}}; save(); }
-  else if(me&&mine){ mine.runs=(mine.runs||0)+1; save(); }
+    S.heliport[hlId(me)]={track:HL.track,name:me,ms,drift:Math.round(car.drift),car:HL.carType||'vitara',laps:HL.laps,beat,runs:((mine&&mine.runs)||0)+1,at:new Date().toISOString(),ghost:{dt:100,p:HL.rec},wk:(mine&&mine.wk)||{}}; }
+  else if(me&&mine){ mine.runs=(mine.runs||0)+1; }
+  if(me){ const r=S.heliport[hlId(me)], wk=weekKey(); r.wk=r.wk||{}; if(!r.wk[wk]||ms<r.wk[wk].ms) r.wk[wk]={ms,car:HL.carType||'vitara',at:new Date().toISOString()}; save(); }
   HL.state='done'; renderHeliportHud();
 }
 function hlInput(){ const k=HL.keys, t=HL.touch; let s=0; if(k.ArrowLeft||k.a||t.l) s+=1; if(k.ArrowRight||k.d||t.r) s-=1;
@@ -5569,6 +5575,10 @@ function renderHeliport(){
   const alerts=b.filter(r=>r.name!==me&&(r.beat||[]).includes(me)&&r.at>seen);
   $('#hlAlert').innerHTML=alerts.map(r=>`<div class="hlAlert">🚨 ${esc(r.name)} mengalahkan hantu kau: ${hlFmt(r.ms)}</div>`).join('');
   if(alerts.length) try{ localStorage.setItem('bc.hlSeen',new Date().toISOString()); }catch(e){}
+  { const wk=weekKey(), wb=hlWeekBoard(wk), last=(()=>{ const d=new Date(Date.now()-7*864e5); return weekKey(d); })(), lb=hlWeekBoard(last).slice(0,3);
+    $('#hlPrize').innerHTML=`<div class="qzH3">🏆 Hadiah Minggu Ini</div><p class="hint" style="margin:0 0 6px">Waktu terbaik kau minggu ini (Senin–Minggu) yang dihitung. Ditutup Minggu 23:59 WIB, uangnya langsung masuk saldo Suzuya: 🥇 ${suzRp(HL_PRIZE[0])} · 🥈 ${suzRp(HL_PRIZE[1])} · 🥉 ${suzRp(HL_PRIZE[2])}.</p>
+      <table class="qzTbl">${wb.length?wb.map((r,i)=>`<tr class="${r.name===me?'me':''}"><td>${i<3?['🥇','🥈','🥉'][i]:i+1+'.'} <span style="color:${HL_COLS[r.name]||'inherit'}">●</span> ${esc(r.name)} <small class="hint">${(HL_CARS[r.car]||HL_CARS.vitara).name}</small></td><td>${hlFmt(r.ms)}${i<3?`<br><small class="hint">${suzRp(HL_PRIZE[i])}</small>`:''}</td></tr>`).join(''):'<tr><td class="no">Belum ada yang balapan minggu ini. Hadiahnya masih nganggur.</td></tr>'}</table>
+      ${lb.length&&last>=HL_PRIZE_FROM?`<p class="hint" style="margin:6px 0 0">Minggu lalu: ${lb.map((r,i)=>`${['🥇','🥈','🥉'][i]} ${esc(r.name)}`).join(' · ')}</p>`:''}`; }
   $('#hlBoard').innerHTML=`<div class="qzH3">Rekor ${HL.laps} lap</div><table class="qzTbl">${b.length?b.map((r,i)=>`<tr class="${r.name===me?'me':''}"><td>${i===0?'👑':i+1+'.'} <span style="color:${HL_COLS[r.name]||'inherit'}">●</span> ${esc(r.name)}<br><small class="hint">${(HL_CARS[r.car]||HL_CARS.vitara).name} · drift ${r.drift||0} · ${r.runs||1}× main</small></td><td>${hlFmt(r.ms)}${r.name!==me?`<br><button class="small" data-hl="chase" data-n="${esc(r.name)}">Kejar</button>`:''}</td></tr>`).join(''):'<tr><td class="no">Belum ada rekor. Jadi yang pertama.</td></tr>'}</table>`;
   { const cur=HL.carType||hlCarType(), col={vitara:'#c8141e',timor:'#1f4fb0',kijang:'#8f9499'}, bar=v=>`<span class="bar"><span style="width:${v*20}%"></span></span>`;
     $('#hlGarage').innerHTML=Object.entries(HL_CARS).map(([k,c])=>`<button class="hlCarBtn ${k===cur?'on':''}" data-hl="car" data-car="${k}"><b><i style="background:${col[k]}"></i>${c.name}</b>
@@ -5616,7 +5626,7 @@ function suzEarn(name){ const now=qzRound(), out=[];
     out.push({wk:k,subj:S.quiz[k].subject,pts:x.pts,akak,juara,mandan,c:x.pts+(akak?SUZ_BONUS.akak:0)+(juara?SUZ_BONUS.juara:0)+(mandan?SUZ_BONUS.mandan:0)}); });
   return out; }
 function suzSpent(name){ const r=S.rooms[name]; return r&&r.v>=3?(r.buys||[]).reduce((t,b)=>t+b.p,0):0; }
-function suzSaldo(name){ return suzEarn(name).reduce((t,e)=>t+e.c,0)-suzSpent(name); }
+function suzSaldo(name){ return suzEarn(name).concat(hlPrizes(name)).reduce((t,e)=>t+e.c,0)-suzSpent(name); }
 function suzOwned(room){ const o={}; (room.buys||[]).forEach(b=>o[b.t]=(o[b.t]||0)+1); return o; }
 function suzAvail(room,t){ return (suzOwned(room)[t]||0)-room.items.filter(i=>i.t===t).length; }
 // a little floor plan for the renovation cards: the old room inside the new one
@@ -5629,11 +5639,11 @@ function suzPlan(n,cur){ const cv=document.createElement('canvas'); cv.width=cv.
 function renderSuzuya(){
   const me=kmMe(), box=$('#suzBox'); if(!box) return;
   if(!ME){ box.innerHTML='<p class="hint">Masuk dulu buat belanja.</p>'; return; }
-  const saldo=suzSaldo(me), room=kmRoom(me), own=suzOwned(room), earn=suzEarn(me);
+  const saldo=suzSaldo(me), room=kmRoom(me), own=suzOwned(room), earn=suzEarn(me).concat(hlPrizes(me)).sort((a,b)=>a.wk<b.wk?-1:a.wk>b.wk?1:(a.heli?1:-1));
   let h=`<div class="suzWal"><div style="flex:1"><div class="hint" style="margin:0">Saldo kau</div><b>${suzRp(saldo)}</b></div><button class="small" data-suzgo="kamar">Ke kamar kau</button></div>`;
   if(SUZ.msg) h+=`<div class="suzMsg">${SUZ.msg}</div>`;
   h+=`<details style="margin:0 0 12px"><summary class="hint" style="cursor:pointer">Dari mana uangnya?</summary><p class="hint" style="margin:6px 0">Tiap poin kuis = Rp 100. Bonus: Akak Award ${suzRp(SUZ_BONUS.akak)}, juara ronde ${suzRp(SUZ_BONUS.juara)} (masuk setelah rondenya selesai), Mandan Award ${suzRp(SUZ_BONUS.mandan)}.</p>
-    <table class="qzTbl">${earn.length?earn.slice().reverse().map(e=>`<tr><td>${weekRange(e.wk)}<br><b>${esc(e.subj)}</b> ${e.akak?'🏅':''}${e.juara?'👑':''}${e.mandan?'🤝':''}</td><td>${suzRp(e.c)}</td></tr>`).join(''):'<tr><td class="no">Belum ada pemasukan. Kerjain kuis minggu ini dulu.</td></tr>'}
+    <table class="qzTbl">${earn.length?earn.slice().reverse().map(e=>`<tr><td>${weekRange(e.wk)}<br><b>${esc(e.subj)}</b> ${e.heli?['🥇','🥈','🥉'][e.heli-1]:''}${e.akak?'🏅':''}${e.juara?'👑':''}${e.mandan?'🤝':''}</td><td>${suzRp(e.c)}</td></tr>`).join(''):'<tr><td class="no">Belum ada pemasukan. Kerjain kuis minggu ini dulu.</td></tr>'}
     ${suzSpent(me)?`<tr><td>Belanja</td><td>−${suzRp(suzSpent(me))}</td></tr>`:''}</table></details>`;
   h+=`<div class="tmChips" style="margin:0 0 4px">${SUZ_DEPT.map(([d],i)=>`<button class="small ${SUZ.dept===i?'sel':''}" data-suzd="${i}">${d}</button>`).join('')}</div>`;
   const [dname,keys]=SUZ_DEPT[SUZ.dept];
