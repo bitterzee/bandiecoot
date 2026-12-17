@@ -1340,13 +1340,22 @@ function makeMaster(ctx){
   comp.threshold.value=-16; comp.ratio.value=4; comp.attack.value=.005; comp.release.value=.15;
   const g=ctx.createGain(); g.gain.value=.85; comp.connect(g); g.connect(ctx.destination); return comp;
 }
+// Sound mode: 'ambient' mixes with whatever music the phone is already playing (Spotify, Apple Music…),
+// so opening the app, tapping around or game sound effects never stop it. Only when the app plays its own
+// music (Studio player, the Heliport soundtrack) does it switch to 'playback' and take over.
+let AUD_MODE='ambient';
+function audioMode(m){ AUD_MODE=m; try{ if(navigator.audioSession) navigator.audioSession.type=m; }catch(e){}
+  if(m==='playback'){ ensureSil(); } else if(SIL){ try{ SIL.pause(); }catch(e){} } }
 function ac(){
+  if(STALE||(AC&&AC.state==='interrupted')) freshAudio();
   if(!AC){
-    try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}
+    try{ if(navigator.audioSession) navigator.audioSession.type=AUD_MODE; }catch(e){}
     AC=new (window.AudioContext||window.webkitAudioContext)(); MASTER=makeMaster(AC);
     AC.onstatechange=updateSnd;
+    try{ const b=AC.createBuffer(1,1,22050), s=AC.createBufferSource(); s.buffer=b; s.connect(AC.destination); s.start(0); primed=true; }catch(e){}
   }
   if(AC.state!=='running') AC.resume().then(updateSnd).catch(()=>{});
+  if(AUD_MODE==='playback') ensureSil();
   return AC;
 }
 // iOS: Web Audio is muted by the silent switch unless a media element is playing.
@@ -1368,21 +1377,18 @@ function freshAudio(){
   AC=null; MASTER=null; primed=false;
   if(SIL){ try{ SIL.pause(); }catch(e){} SIL=null; }
 }
-function unlock(){
-  if(STALE||(AC&&AC.state==='interrupted')) freshAudio();
-  const ctx=ac();
-  if(!SIL){ try{ SIL=new Audio(silentWav()); SIL.loop=true; SIL.setAttribute('playsinline',''); SIL.preload='auto'; }catch(e){} }
-  if(SIL&&SIL.paused){ try{ const p=SIL.play(); if(p&&p.catch) p.catch(()=>{}); }catch(e){} }
-  if(!primed){ try{ const b=ctx.createBuffer(1,1,22050), s=ctx.createBufferSource(); s.buffer=b; s.connect(ctx.destination); s.start(0); primed=true; }catch(e){} }
-  updateSnd();
-}
-['touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,unlock,{capture:true,passive:true}));
+// the silent loop keeps our own music audible with the ringer switch off; only used in 'playback' mode
+function ensureSil(){ if(!SIL){ try{ SIL=new Audio(silentWav()); SIL.loop=true; SIL.setAttribute('playsinline',''); SIL.preload='auto'; }catch(e){} }
+  if(SIL&&SIL.paused){ try{ const p=SIL.play(); if(p&&p.catch) p.catch(()=>{}); }catch(e){} } }
+// no more waking the sound system on every tap: it starts only when something actually makes a sound
+function unlock(){ ac(); updateSnd(); }
+document.getElementById('sndBanner').addEventListener('click',unlock); document.getElementById('sndBanner').hidden=true;
 // No pinch / double-tap zoom: iOS ignores user-scalable=no, so stop its gesture events too.
 ['gesturestart','gesturechange','gestureend'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('touchmove',e=>{ if(e.touches&&e.touches.length>1) e.preventDefault(); },{passive:false});
 let lastTouchEnd=0; document.addEventListener('touchend',e=>{ const n=Date.now(); if(n-lastTouchEnd<300&&!e.target.closest('input,textarea,select')) e.preventDefault(); lastTouchEnd=n; },{passive:false});
 document.addEventListener('visibilitychange',()=>{ if(document.hidden){ if(AC&&/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)&&'ontouchend' in document) STALE=true; } else if(AC) updateSnd(); });
-function updateSnd(){ const b=document.getElementById('sndBanner'); if(b) b.hidden=!!(AC&&AC.state==='running'); }
+function updateSnd(){ const b=document.getElementById('sndBanner'); if(b) b.hidden=!AC||AC.state==='running'; }
 const NB=new WeakMap();
 function noise(ctx){
   let b=NB.get(ctx);
@@ -4991,6 +4997,7 @@ async function rkUrl(t){ const c=RK.url[t.id]; if(c&&c.exp>Date.now()) return c.
   const {data}=await sb.storage.from('media').createSignedUrl(t.path,3600).catch(()=>({data:null})); const u=data&&data.signedUrl; if(u) RK.url[t.id]={u,exp:Date.now()+50*60e3}; return u; }
 async function rkPlay(id){
   const a=$('#rkAudio'), t=S.tracks[id]; if(!t) return;
+  audioMode('playback');
   if(RK.cur===id&&a.src){ if(a.paused) a.play().catch(()=>{}); else a.pause(); return; }
   RK.cur=id; renderRekaman(); $('#rkMsg').textContent='Memutar kaset…';
   const u=CLOUD?await rkUrl(t):null; if(!u){ $('#rkMsg').textContent='Rekaman nggak bisa dibuka (perlu online).'; return; }
@@ -5443,11 +5450,11 @@ function hlSndStart(){ HLS.beep=4; HLS.lastGear=1; HLS.wet=false; if(!HLS.on) re
   const m=HLS.music;
   // iPhones ignore <audio>.volume, so the song goes through a Web Audio gain we control
   if(!HLS.mGain&&AC){ try{ const src=AC.createMediaElementSource(m), g=AC.createGain(); src.connect(g); g.connect(AC.destination); HLS.mGain=g; }catch(e){} }
-  if(HLS.mGain){ m.volume=1; HLS.mGain.gain.value=.21; } else m.volume=.21; const go=()=>{ if(HLS.url&&m.src!==HLS.url) m.src=HLS.url; if(m.src){ m.currentTime=m.currentTime||0; m.play().catch(()=>{}); } };
+  if(HLS.mGain){ m.volume=1; HLS.mGain.gain.value=.21; } else m.volume=.21; const go=()=>{ if(HLS.url&&m.src!==HLS.url) m.src=HLS.url; if(m.src){ audioMode('playback'); m.currentTime=m.currentTime||0; m.play().catch(()=>{}); } };
   if(HLS.url) go(); else hlSongPrep().then(()=>{ if(HL.state==='race'&&HLS.on) go(); }); }
 function hlSndPause(){ if(HLS.paused) return; if(HLS.music&&!HLS.music.paused){ HLS.music.pause(); HLS.musicWas=true; } else HLS.musicWas=false; if(HLS.bus&&AC) HLS.bus.gain.setTargetAtTime(0,AC.currentTime,.03); HLS.paused=true; }
 function hlSndResume(){ HLS.paused=false; if(!HLS.on||document.hidden) return; if(AC&&AC.state!=='running') AC.resume().catch(()=>{}); if(HLS.bus&&AC) HLS.bus.gain.setTargetAtTime(1,AC.currentTime,.1); if(HLS.musicWas&&HLS.music) HLS.music.play().catch(()=>{}); }
-function hlSndStop(){ HLS.paused=false; HLS.musicWas=false; if(HLS.bus&&AC) HLS.bus.gain.setTargetAtTime(0,AC.currentTime,.08); if(HLS.music) HLS.music.pause(); }
+function hlSndStop(){ HLS.paused=false; HLS.musicWas=false; audioMode('ambient'); if(HLS.bus&&AC) HLS.bus.gain.setTargetAtTime(0,AC.currentTime,.08); if(HLS.music) HLS.music.pause(); }
 function hlSndFinish(){ if(!HLS.on) return; [523,659,784,1047].forEach((f,i)=>hlBeep(f,.5,'square',.18,i*.13)); if(HLS.bus&&AC) HLS.bus.gain.setTargetAtTime(.25,AC.currentTime,.4); if(HLS.mGain) HLS.mGain.gain.setTargetAtTime(.3,AC.currentTime,.3); else if(HLS.music) HLS.music.volume=.3; }
 function hlSndToggle(){ HLS.on=!HLS.on; try{ localStorage.setItem('bc.hlsnd',HLS.on?'1':'0'); }catch(e){} document.querySelectorAll('.hlSnd').forEach(b=>b.textContent=HLS.on?'🔊':'🔇'); if(HLS.on){ if(HL.state==='race') hlSndStart(); } else hlSndStop(); }
 function hlSndFrame(c,inp,kmh){ if(!HLS.on||!HLS.bus||!AC) return; if(AC.state!=='running'){ if(!HLS.res||performance.now()-HLS.res>1000){ HLS.res=performance.now(); AC.resume().catch(()=>{}); } }   // iOS can suspend it (calls, the lock screen, replays)
