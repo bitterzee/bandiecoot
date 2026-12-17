@@ -803,6 +803,135 @@ PARTS[-1].location = (.5 + math.sin(2.6) * .17, -.19, .5 + math.cos(2.6) * .17)
 cyl(.5, .2, 0, .03, .035, '#c8302a', axis='Y', seg=12, h=.5, bev=0)
 finish('w_jam')
 
+
+# ---------------- more 90s things for Suzuya ----------------
+# tamagotchi [.25, .2, .32]: egg-shaped virtual pet on a keychain
+sph(.125, .1, .16, .13, '#ff7ab8', sc=(1, .62, 1.2))
+box(.07, .18, .17, .19, .15, .24, '#2a3a2a', .01)
+box(.08, .17, .185, .195, .16, .23, '#b8d89a', .005, glow=.4)
+for du in (.08, .125, .17):
+    cyl(du, .18, 0, .02, .014, '#ffe066', axis='Y', seg=10, h=.09, bev=0)
+tor(.125, .1, .33, .03, .007, '#c9c9c9', rot=(math.pi / 2, 0, 0))
+finish('tamagotchi')
+
+# gameboy [.36, .14, .6]: the grey brick handheld
+box(0, .36, 0, .12, 0, .6, '#c9c6bd', .03)
+box(.03, .33, .118, .125, .3, .56, '#5a5a68', .015)
+box(.07, .29, .123, .128, .34, .52, '#8fb04a', .005, glow=.35)
+box(.06, .14, .12, .135, .17, .195, '#1d1d1d', .004)
+box(.088, .112, .12, .135, .14, .225, '#1d1d1d', .004)
+for du, dz in ((.25, .2), (.3, .22)):
+    cyl(du, .12, 0, .015, .022, '#a0285a', axis='Y', seg=12, h=dz, bev=0)
+for du in (.14, .2):
+    box(du, du + .04, .12, .13, .08, .095, '#6a6a72', .004, rot=(0, -.4, 0))
+for k in range(5):
+    box(.24 + k * .015, .25 + k * .015, .12, .126, .02, .09, '#8a877e', 0, rot=(0, -.5, 0))
+finish('gameboy')
+
+# walkman [.5, .3, .28]: cassette player with orange-foam headphones on top
+box(.05, .45, .05, .25, 0, .14, '#2f5fa8', .02)
+box(.12, .38, .24, .255, .03, .11, '#9fb4c8', .005)
+for du in (.19, .31):
+    cyl(du, .255, 0, .01, .022, '#333', axis='Y', seg=12, h=.07, bev=0)
+for k in range(4):
+    box(.1 + k * .07, .15 + k * .07, .06, .2, .14, .16, '#c9cdd2', .005)
+tor(.25, .15, .17, .2, .012, '#2a2a2a', rot=(math.pi / 2, 0, 0))
+for du in (.05, .45):
+    sph(du, .15, .19, .065, '#ff8a1a', sc=(.6, 1, 1))
+finish('walkman')
+
+# telepon [.7, .6, .35]: push-button home phone with a curly cord
+box(.05, .65, .05, .58, 0, .14, '#efe7d4', .05)
+box(.1, .6, .4, .56, .14, .2, '#e3dac4', .03, rot=(-.35, 0, 0))
+for i in range(4):
+    for j in range(3):
+        box(.25 + j * .08, .31 + j * .08, .12 + i * .07, .17 + i * .07, .14, .17, '#f8f4ea', .006)
+box(.08, .62, .42, .56, .2, .3, '#efe7d4', .05)
+for du in (.12, .58):
+    box(du - .05, du + .05, .4, .58, .17, .32, '#e3dac4', .04)
+for k in range(10):
+    tor(.66, .3 + k * .025, .08, .025, .006, '#efe7d4', rot=(math.pi / 2, 0, 0))
+finish('telepon')
+
+# rubik [.26, .26, .26]: solved on top, scrambled on the sides
+box(0, .26, 0, .26, 0, .26, '#151515', .02)
+RC = ['#ffffff', '#c8141e', '#2f5fa8', '#ff8a1a', '#2f8f45', '#f6d35a']
+for i in range(3):
+    for j in range(3):
+        a, b = .01 + i * .083, .01 + i * .083 + .072
+        c, d = .01 + j * .083, .01 + j * .083 + .072
+        box(a, b, c, d, .26, .265, RC[5], .006)
+        box(a, b, .26, .265, c, d, RC[(i * 3 + j) % 5], .006)
+        box(.26, .265, a, b, c, d, RC[(i + j * 2 + 1) % 5], .006)
+finish('rubik')
+
+# beker [.42, .22, .48]: twin-bell alarm clock
+cyl(.21, .02, 0, .16, .17, '#c8141e', axis='Y', seg=32, h=.24)
+cyl(.21, .17, 0, .02, .145, '#f8f4ea', axis='Y', seg=32, h=.24, bev=0)
+for k in range(12):
+    a = k / 12 * math.tau
+    box(.21 + math.sin(a) * .12 - .006, .21 + math.sin(a) * .12 + .006, .185, .195, .24 + math.cos(a) * .12 - .01, .24 + math.cos(a) * .12 + .01, '#1d1d1d', 0)
+box(.205, .215, .19, .2, .24, .33, '#1d1d1d', 0)
+box(.21, .29, .19, .2, .235, .245, '#1d1d1d', 0)
+for du in (.08, .34):
+    sph(du, .1, .42, .08, '#d8d8d8', sc=(1, 1, .8))
+rod((.21, .1, .4), (.21, .1, .47), .012, '#888')
+for du in (.1, .32):
+    rod((du, .1, .1), (du + (-.04 if du < .2 else .04), .1, 0), .012, '#888')
+finish('beker')
+
+# beanbag [1.6, 1.6, 1.1]: squashy purple bean bag with a dent to sit in
+sph(.8, .8, .48, .78, '#7a3fb3', sc=(1, 1, .62))
+sph(.8, .62, .78, .45, '#8a4fc3', sc=(1, 1, .5))
+sph(.8, .95, .62, .42, '#6a35a0', sc=(1.2, .8, .45))
+finish('beanbag')
+
+# bmx [3.4, .6, 2.0]: BMX bike leaning on the wall
+for du in (.55, 2.85):
+    tor(du, .3, .55, .5, .045, '#1d1d1d', rot=(math.pi / 2, 0, 0))
+    tor(du, .3, .55, .44, .012, '#c9c9c9', rot=(math.pi / 2, 0, 0))
+    for k in range(8):
+        a = k / 8 * math.pi
+        rod((du - math.cos(a) * .44, .3, .55 - math.sin(a) * .44), (du + math.cos(a) * .44, .3, .55 + math.sin(a) * .44), .006, '#c9c9c9', seg=6)
+F = '#2fbf4a'
+rod((.55, .3, .55), (1.45, .3, .62), .035, F)      # chainstay
+rod((.55, .3, .55), (1.3, .3, 1.25), .035, F)      # seatstay
+rod((1.45, .3, .62), (1.3, .3, 1.35), .04, F)      # seat tube
+rod((1.45, .3, .62), (2.45, .3, 1.15), .045, F)    # down tube
+rod((1.32, .3, 1.2), (2.45, .3, 1.25), .04, F)     # top tube
+rod((2.45, .3, 1.1), (2.85, .3, .55), .03, '#c9c9c9')  # fork
+rod((2.45, .3, 1.15), (2.4, .3, 1.6), .03, '#c9c9c9')
+rod((2.4, .0, 1.62), (2.4, .6, 1.62), .025, '#c9c9c9')  # handlebar
+for dv in (.0, .6):
+    rod((2.4, dv, 1.62), (2.4, dv, 1.66), .04, '#1d1d1d')
+box(1.18, 1.45, .2, .4, 1.36, 1.44, '#1d1d1d', .03)   # seat
+cyl(1.45, .3, -.05, .05, .1, '#c9c9c9', axis='Y', seg=16, h=.62)  # chainring
+finish('bmx')
+
+# yoyo [.2, .2, .2]
+cyl(.1, .1, 0, .04, .09, '#2fbf4a', axis='Y', seg=24, h=.1)
+cyl(.1, .1, .06, .1, .09, '#2fbf4a', axis='Y', seg=24, h=.1)
+cyl(.1, .1, .04, .06, .03, '#f4f0e2', axis='Y', seg=12, h=.1, bev=0)
+rod((.1, .1, .1), (.18, .05, .02), .004, '#f4f0e2', seg=6)
+finish('yoyo')
+
+# disko [.8, .8, 1.2]: mirror ball on a little stand
+cyl(.4, .4, 0, .06, .3, '#2a2a2a', seg=24)
+cyl(.4, .4, .06, .55, .025, '#c9c9c9', seg=10)
+bpy.ops.mesh.primitive_uv_sphere_add(segments=18, ring_count=10, radius=.32, location=(.4, -.4, .88))
+o = bpy.context.object
+_fin(o, '#dfe6ee', .5, 0)          # flat facets catch the light like mirror tiles
+finish('disko')
+
+# w_dart [2 x 2]: dartboard with a couple of darts in it
+cyl(1, 0, 0, .12, .9, '#1d1d1d', axis='Y', seg=40, h=1)
+for i, (r, c) in enumerate(((.8, '#2f8f45'), (.74, '#f1e3c4'), (.5, '#c8141e'), (.44, '#f1e3c4'), (.12, '#2f8f45'), (.06, '#c8141e'))):
+    cyl(1, .12, 0, .005 + i * .002, r, c, axis='Y', seg=40, h=1, bev=0)
+for a in (.6, 2.2, 4.0):
+    rod((1 + math.cos(a) * .3, .13, 1 + math.sin(a) * .3), (1 + math.cos(a) * .3, .45, 1 + math.sin(a) * .3 + .05), .012, '#c9c9c9', seg=6)
+    box(1 + math.cos(a) * .3 - .05, 1 + math.cos(a) * .3 + .05, .4, .48, 1 + math.sin(a) * .3, 1 + math.sin(a) * .3 + .1, '#ff4fa0', .005)
+finish('w_dart')
+
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_apply=True, export_yup=True,
                           export_materials='EXPORT', export_normals=True, export_texcoords=False,
                           export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=7, export_draco_position_quantization=12, export_draco_normal_quantization=8)

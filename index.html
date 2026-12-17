@@ -4238,6 +4238,7 @@ const KM_ITEMS={
   rakvcd:{name:'Rak VCD penuh',zone:'wall',w:6,h:2},
   stiker:{name:'Tempelan stiker',zone:'wall',w:3,h:3},
   punk:{name:'Stiker punk',zone:'wall',w:3,h:3},
+  dart:{name:'Papan dart',zone:'wall',w:2,h:2},
   neon:{name:'Lampu neon',zone:'wall',w:3,h:2},
   ring:{name:'Ring basket',zone:'wall',w:2,h:3},
   kerai:{name:'Jendela kerai',zone:'wall',w:4,h:4},
@@ -4274,7 +4275,17 @@ const KM_ITEMS={
   skate:{name:'Papan skate',zone:'floor',w:1,h:4},
   kerucut:{name:'Kerucut jalan',zone:'floor',w:1,h:2},
   globe:{name:'Globe',zone:'floor',w:1,h:2},
-  boneka:{name:'Boneka beruang',zone:'floor',w:1,h:2}
+  boneka:{name:'Boneka beruang',zone:'floor',w:1,h:2},
+  tamagotchi:{name:'Tamagotchi',zone:'floor',w:1,h:1},
+  gameboy:{name:'Game Boy',zone:'floor',w:1,h:1},
+  walkman:{name:'Walkman + headset',zone:'floor',w:1,h:1},
+  telepon:{name:'Telepon rumah',zone:'floor',w:1,h:1},
+  rubik:{name:'Kubus Rubik',zone:'floor',w:1,h:1},
+  beker:{name:'Jam beker',zone:'floor',w:1,h:1},
+  beanbag:{name:'Bean bag',zone:'floor',w:2,h:2},
+  bmx:{name:'Sepeda BMX',zone:'floor',w:3,h:2},
+  yoyo:{name:'Yoyo',zone:'floor',w:1,h:1},
+  disko:{name:'Bola disko',zone:'floor',w:1,h:2}
 };
 const KM_WALLS=['#e8dcc0','#bcd3c2','#c9d6e8','#e6c7b8','#d8d0e8','#f1e3a4','#3b3f52'];
 const KM_FLOORS={keramik:'Keramik',kayu:'Kayu',tikar:'Tikar'};
@@ -4321,6 +4332,7 @@ function kmDrawItem(c,it,flip,comic){
     case 'majalah': R(0,5,24,3,'#d23b2b'); R(2,3,20,2,'#f4f0e2'); R(1,1,22,2,'#2f5fa8'); R(4,1,6,1,'#e2c44c'); break;
     case 'kardus': R(0,5,8,3,'#2f8f45'); R(9,4,7,4,'#e08a2e'); R(18,5,8,3,'#8a4fb3'); R(27,3,5,5,'#d23b2b'); R(2,6,4,1,'#f4f0e2'); R(11,5,3,1,'#f4f0e2'); break;
     case 'speaker': R(0,0,8,16,'#1d1d1d'); R(2,3,4,4,'#444'); R(2,9,4,5,'#444'); R(3,10,2,3,'#222'); break;
+    case 'dart': R(0,0,16,16,'#1d1d1d'); R(2,2,12,12,'#2f8f45'); R(3,3,10,10,'#f1e3c4'); R(5,5,6,6,'#c8141e'); R(6,6,4,4,'#f1e3c4'); R(7,7,2,2,'#c8141e'); break;
     case 'punk': R(1,2,10,10,'#111'); R(3,4,6,6,'#e01c2a'); R(13,1,10,6,'#f2e600'); R(3,14,12,6,'#fff'); R(14,10,8,8,'#f4efe2'); R(16,12,4,4,'#111'); break;
     case 'neon': R(0,0,24,16,'#1d1d1d'); R(1,1,22,14,'#2a1a3a'); R(2,2,20,1,'#3c8cff'); R(2,13,20,1,'#3c8cff'); R(2,2,1,12,'#3c8cff'); R(21,2,1,12,'#3c8cff'); [4,9,13,17].forEach(x=>{ R(x,5,3,1,'#ff4fa0'); R(x,5,1,6,'#ff4fa0'); R(x,10,3,1,'#ff4fa0'); }); break;
     case 'ring': R(0,0,16,14,'#f4f0e2'); R(4,3,8,6,'#d23b2b'); R(5,4,6,4,'#f4f0e2'); R(3,13,10,2,'#e07a2e'); for(let i=0;i<5;i++) R(4+i*2,15,1,8,'#f4f0e2'); break;
@@ -4337,8 +4349,9 @@ const pj=(x,y,z)=>[ISO.ox+(x-y)*ISO.TW, ISO.oy+(x+y)*ISO.TH-z*ISO.ZH];
 const KM3={kasur:[4.2,8,3,2],meja:[5,2.4,3,3],kursi:[1.8,1.8,3.6],lemari:[3,2,8,8],rakbuku:[3,1.2,6,6],tv:[2.2,2,2],komputer:[2.6,2.8,2.6],
   compo:[2.8,1,1.2],konsol:[1.3,1.6,.35],kaset:[1,.7,.5],gitar:[1.2,.5,4.6],drum:[1.4,1.4,1.6],ampli:[1.6,1,1.7,1.7],kipas:[1.2,1.2,4.2],
   tanaman:[1,1,3],bola:[.7,.7,.7],karpet:[6,4,.05],lampu:[1,1,2.2],lava:[.6,.6,2.2],keyboard:[4.5,1.3,2.6],majalah:[1.6,1.2,.3],kardus:[2.6,1.8,.4],speaker:[.8,.8,1.4],
-  vcr:[1.6,1.2,.4,.5],stik:[.6,.4,.15],topi:[.7,.8,.35],sepatu:[1.2,.5,.45],kaleng:[.3,.3,.45],pizza:[1.5,1.5,.15],skate:[.9,.9,3],kerucut:[.9,.9,1.7],globe:[.8,.8,1.2],boneka:[.9,.8,1.1]};
-const KM_STACK=new Set(['tv','komputer','compo','konsol','kaset','lampu','lava','speaker','majalah','kardus','tanaman','bola','vcr','stik','topi','kaleng','globe','boneka']);
+  vcr:[1.6,1.2,.4,.5],stik:[.6,.4,.15],topi:[.7,.8,.35],sepatu:[1.2,.5,.45],kaleng:[.3,.3,.45],pizza:[1.5,1.5,.15],skate:[.9,.9,3],kerucut:[.9,.9,1.7],globe:[.8,.8,1.2],boneka:[.9,.8,1.1],
+  tamagotchi:[.25,.2,.35],gameboy:[.36,.14,.6],walkman:[.5,.3,.3],telepon:[.7,.6,.35],rubik:[.27,.27,.27],beker:[.42,.22,.5],beanbag:[1.6,1.6,1.1],bmx:[3.4,.6,1.7],yoyo:[.2,.2,.2],disko:[.8,.8,1.2]};
+const KM_STACK=new Set(['tv','komputer','compo','konsol','kaset','lampu','lava','speaker','majalah','kardus','tanaman','bola','vcr','stik','topi','kaleng','globe','boneka','tamagotchi','gameboy','walkman','telepon','rubik','beker','yoyo','disko']);
 const shadeC=(hex,p)=>{ const n=parseInt(hex.slice(1),16); let r=n>>16,g=n>>8&255,b=n&255; const k=p/100; const f=v=>Math.max(0,Math.min(255,Math.round(k>0?v+(255-v)*k:v*(1+k)))); return `rgb(${f(r)},${f(g)},${f(b)})`; };
 // r = 0..3 quarter turns; the item's front faces +z, +x, -z, -x
 function kmDims(it){ const d=KM3[it.t]||[1,1,1]; return (it.r||0)%2?{w:d[1],d:d[0],h:d[2]}:{w:d[0],d:d[1],h:d[2]}; }
@@ -4425,6 +4438,16 @@ function kmItem3(c,it,z0,K3f){
     case 'kerucut': B(c,0,.9,0,.9,0,.12,'#e05a1e'); B(c,.25,.65,.25,.65,.12,1.7,'#e8681e'); F(c,.25,.65,.6,.8,'#f4f0e2',.65); break;
     case 'globe': B(c,.15,.65,.15,.65,0,.1,'#5a3a22'); K.C(c,.4,.4,.75,.37,'#3c7fc8','#2a5a90'); break;
     case 'boneka': K.C(c,.45,.4,.35,.32,'#9a6a3e'); K.C(c,.45,.45,.8,.24,'#9a6a3e'); break;
+    case 'tamagotchi': B(c,.03,.22,.05,.15,0,.3,'#ff7ab8'); break;
+    case 'gameboy': B(c,0,.36,0,.12,0,.6,'#c9c6bd'); F(c,.07,.29,.34,.52,'#8fb04a',.12); break;
+    case 'walkman': B(c,.05,.45,.05,.25,0,.14,'#2f5fa8'); break;
+    case 'telepon': B(c,.05,.65,.05,.58,0,.3,'#efe7d4'); break;
+    case 'rubik': B(c,0,.26,0,.26,0,.26,'#c8141e'); T(c,0,.26,0,.26,.26,'#f6d35a'); break;
+    case 'beker': B(c,.05,.37,.02,.18,.06,.42,'#c8141e'); F(c,.08,.34,.1,.38,'#f8f4ea',.18); break;
+    case 'beanbag': K.C(c,.8,.8,.5,.75,'#7a3fb3'); break;
+    case 'bmx': B(c,.1,3.3,.25,.35,0,1.6,'#2fbf4a'); break;
+    case 'yoyo': K.C(c,.1,.1,.1,.09,'#2fbf4a'); break;
+    case 'disko': B(c,.3,.5,.3,.5,0,.6,'#888'); K.C(c,.4,.4,.88,.32,'#dfe6ee','#9aa'); break;
   }
 }
 // wall art: the flat poster/shelf drawing, sheared onto the wall it hangs on
@@ -5390,12 +5413,13 @@ $('#tabHeliport').addEventListener('click',e=>{ const b=e.target.closest('[data-
 
 // ===== Suzuya: the store. Money comes only from the weekly quiz =====
 const SUZ_START='2026-W48', SUZ_BONUS={akak:500,juara:300,mandan:100};
-const SUZ_PRICE={jendela:400,poster:150,poster2:150,poster3:150,poster4:150,poster5:150,jam:200,kalender:100,rakdinding:300,fotoband:250,bendera:200,rakvcd:350,stiker:100,punk:120,neon:900,ring:600,kerai:500,
+const SUZ_PRICE={jendela:400,poster:150,poster2:150,poster3:150,poster4:150,poster5:150,jam:200,kalender:100,rakdinding:300,fotoband:250,bendera:200,rakvcd:350,stiker:100,punk:120,dart:300,neon:900,ring:600,kerai:500,
   kasur:2000,meja:1200,kursi:600,lemari:1500,rakbuku:1000,tv:1400,komputer:2500,compo:1100,konsol:1600,kaset:150,gitar:1300,drum:1500,ampli:900,kipas:500,tanaman:300,bola:200,karpet:600,lampu:400,lava:500,
-  keyboard:1800,majalah:100,kardus:250,speaker:500,vcr:800,stik:300,topi:200,sepatu:450,kaleng:50,pizza:150,skate:500,kerucut:150,globe:350,boneka:400};
-const SUZ_DEPT=[['Mebel',['kasur','meja','kursi','lemari','rakbuku','karpet']],['Elektronik',['tv','komputer','konsol','vcr','stik','compo','speaker','kipas','lampu','lava']],
-  ['Alat musik',['gitar','drum','ampli','keyboard','kaset']],['Hiasan dinding',['jendela','kerai','neon','ring','poster','poster2','poster3','poster4','poster5','fotoband','rakvcd','rakdinding','jam','kalender','bendera','stiker','punk']],
-  ['Pernak-pernik',['tanaman','bola','globe','boneka','topi','sepatu','skate','kerucut','majalah','kardus','kaleng','pizza']]];
+  keyboard:1800,majalah:100,kardus:250,speaker:500,vcr:800,stik:300,topi:200,sepatu:450,kaleng:50,pizza:150,skate:500,kerucut:150,globe:350,boneka:400,
+  tamagotchi:150,gameboy:900,walkman:600,telepon:400,rubik:100,beker:150,beanbag:800,bmx:1500,yoyo:50,disko:700};
+const SUZ_DEPT=[['Baru! 90-an',['gameboy','walkman','tamagotchi','telepon','beker','disko','beanbag','bmx','rubik','yoyo','dart']],['Mebel',['kasur','meja','kursi','lemari','rakbuku','karpet','beanbag']],['Elektronik',['tv','komputer','konsol','gameboy','walkman','tamagotchi','telepon','beker','vcr','stik','compo','speaker','kipas','lampu','lava','disko']],
+  ['Alat musik',['gitar','drum','ampli','keyboard','kaset']],['Hiasan dinding',['jendela','kerai','neon','ring','poster','poster2','poster3','poster4','poster5','fotoband','rakvcd','rakdinding','jam','kalender','bendera','stiker','punk','dart']],
+  ['Pernak-pernik',['tanaman','bola','globe','boneka','rubik','yoyo','bmx','topi','sepatu','skate','kerucut','majalah','kardus','kaleng','pizza']]];
 const SUZ={dept:0,confirm:null,msg:'',img:null,busy:false};
 const suzRp=v=>'Rp '+Math.round(v*100).toLocaleString('id-ID');
 function suzEarn(name){ const now=qzRound(), out=[];
