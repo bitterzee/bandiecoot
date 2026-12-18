@@ -5654,10 +5654,10 @@ function hlHud(){
   el.querySelector('.hlGo').textContent=HL.t<0?['','1','2','3'][Math.ceil(-HL.t/1000)]||'':HL.t<700?'GAS!':'';
   // minimap
   const mm=$('#hlMini'); if(mm){ const x=mm.getContext('2d'), sp=HL.sp, W=mm.width, H=mm.height; x.clearRect(0,0,W,H); const sx=v=>W/2+(v-HL.C[0])*W/240*.9, sz=v=>H/2+(v-HL.C[1])*H/240*.9;
-    if(!HL.miniBg||HL.miniBg.width!==W){ const b=HL.miniBg=document.createElement('canvas'); b.width=W; b.height=H; const y=b.getContext('2d');
-      y.strokeStyle='rgba(255,240,210,.85)'; y.lineWidth=5; y.beginPath(); sp.pts.forEach((p,i)=>i?y.lineTo(sx(p[0]),sz(p[1])):y.moveTo(sx(p[0]),sz(p[1]))); y.closePath(); y.stroke();
-      y.fillStyle='#6fb6ff'; sp.pud.forEach(q=>{ y.beginPath(); y.arc(sx(q.x),sz(q.z),2.2,0,7); y.fill(); }); }
-    x.drawImage(HL.miniBg,0,0);
+    // the outline is kept as a path and stroked each time: a cached picture can be wiped by the phone when the app sits in the background
+    if(!HL.miniPath||HL.miniW!==W){ const y=HL.miniPath=new Path2D(); sp.pts.forEach((p,i)=>i?y.lineTo(sx(p[0]),sz(p[1])):y.moveTo(sx(p[0]),sz(p[1]))); y.closePath(); HL.miniW=W; }
+    x.strokeStyle='rgba(255,240,210,.85)'; x.lineWidth=5; x.lineJoin='round'; x.stroke(HL.miniPath);
+    x.fillStyle='#6fb6ff'; sp.pud.forEach(q=>{ x.beginPath(); x.arc(sx(q.x),sz(q.z),2.2,0,7); x.fill(); });
     (HL.gh||[]).forEach(({r})=>{ const g=hlGhostAt(r,t); x.fillStyle=HL_COLS[r.name]||'#fff'; x.beginPath(); x.arc(sx(g.x),sz(g.z),4,0,7); x.fill(); });
     x.fillStyle='#ff2020'; x.strokeStyle='#fff'; x.lineWidth=2; x.beginPath(); x.arc(sx(c.x),sz(c.z),5.5,0,7); x.fill(); x.stroke(); }
 }
