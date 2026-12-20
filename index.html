@@ -5581,10 +5581,10 @@ function hlStart(only){
   if(hlCoursePick().id!==HL.track){ location.reload(); return; }
   HL.sc.children.filter(o=>o.userData.ghost).forEach(o=>HL.sc.remove(o));
   HL.gh=hlGhosts().map(r=>{ const m=hlCarMesh(HL_COLS[r.name]||'#ffffff',.45,r.car); m.add(hlLabel(r.name,HL_COLS[r.name]||'#fff')); m.userData.ghost=true; HL.sc.add(m); return {r,m}; });
-  hlSndStart(); HL.st=hlNewCar(); HL.prev=null; HL.camYaw=null; HL.camSnap=true; HL.bump=0; HL.rec=[]; HL.t=-3000; HL.acc=0; HL.last=performance.now(); HL.state='race'; HL.result=null; HL.marks.count=0; HL.markN=0;
+  if(HL.clearInput) HL.clearInput(); hlSndStart(); HL.st=hlNewCar(); HL.prev=null; HL.camYaw=null; HL.camSnap=true; HL.bump=0; HL.rec=[]; HL.t=-3000; HL.acc=0; HL.last=performance.now(); HL.state='race'; HL.result=null; HL.marks.count=0; HL.markN=0;
   $('#hlWrap').classList.add('full'); document.body.classList.add('noScroll'); hlSize(); renderHeliportHud();
 }
-function hlExit(){ hlSndStop(); HL.state='menu'; $('#hlWrap').classList.remove('full'); document.body.classList.remove('noScroll'); hlSize(); renderHeliport(); }
+function hlExit(){ if(HL.clearInput) HL.clearInput(); hlSndStop(); HL.state='menu'; $('#hlWrap').classList.remove('full'); document.body.classList.remove('noScroll'); hlSize(); renderHeliport(); }
 // ---------- sound: Bandiecoot song on the radio, an engine that revs through the gears, gravel, skids and comic hits ----------
 const HLS={on:(()=>{ try{ return localStorage.getItem('bc.hlsnd')!=='0'; }catch(e){ return true; } })(),music:null,url:null};
 function hlSongPick(){ const t=Object.values(S.tracks||{}); return t.find(x=>/^house with flame$/i.test((x.title||'').trim()))||t.find(x=>/house with flame/i.test(x.title||''))||t.find(x=>/flame/i.test(x.title||''))||t[0]; }
@@ -5637,7 +5637,7 @@ const HL_PRIZE=[1000,600,300], HL_PRIZE_FROM='2026-W51';   // points; ×Rp100 = 
 function hlWeekBoard(wk){ return Object.values(S.heliport||{}).filter(r=>r.track===hlTrackFor(wk)).map(r=>{ const w=r.wk&&r.wk[wk]; if(w) return {name:r.name,ms:w.ms,car:w.car}; if(r.at&&weekKey(new Date(r.at))===wk) return {name:r.name,ms:r.ms,car:r.car}; return null; }).filter(Boolean).sort((a,b)=>a.ms-b.ms); }
 function hlPrizes(name){ const now=weekKey(), wks=new Set(); Object.values(S.heliport||{}).forEach(r=>{ Object.keys(r.wk||{}).forEach(k=>wks.add(k)); if(r.at) wks.add(weekKey(new Date(r.at))); });
   return [...wks].filter(k=>k>=HL_PRIZE_FROM&&k<now).sort().map(k=>{ const i=hlWeekBoard(k).findIndex(x=>x.name===name); return i>=0&&i<3?{wk:k,subj:`Balapan Heliport · juara ${i+1}`,heli:i+1,c:HL_PRIZE[i]}:null; }).filter(Boolean); }
-function hlFinish(){ hlSndFinish();
+function hlFinish(){ if(HL.clearInput) HL.clearInput(); hlSndFinish();
   const me=ME&&ME.name, ms=Math.round(HL.t), car=HL.st, mine=S.heliport[hlId(me)];
   const times=Object.values(S.heliport).filter(r=>r.track===HL.track&&r.name!==me).map(r=>({name:r.name,ms:r.ms})).concat([{name:me||'Kau',ms,me:true}]).sort((a,b)=>a.ms-b.ms);
   const pb=!mine||ms<mine.ms; HL.result={ms,pb,drift:Math.round(car.drift),times,prev:mine&&mine.ms};
@@ -5759,15 +5759,23 @@ document.addEventListener('visibilitychange',()=>{ if(document.hidden) hlSndPaus
 function hlBindKeys(){
   addEventListener('keydown',e=>{ if(curTab()!=='heliport'||HL.state!=='race') return; HL.keys[e.key.length===1?e.key.toLowerCase():e.key]=true; if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault(); });
   addEventListener('keyup',e=>{ HL.keys[e.key.length===1?e.key.toLowerCase():e.key]=false; });
-  const st=$('#hlSteer'), sides=[...st.children], ptr=new Map();
-  const upd=()=>{ let l=0,r=0; ptr.forEach(v=>{ if(v==='l') l=1; else r=1; }); HL.touch.l=l; HL.touch.r=r; sides[0].classList.toggle('on',!!l); sides[1].classList.toggle('on',!!r); };
+  // Touch input is tracked per finger, and released from several directions, because phones don't always report a lifted finger
+  // to the control it started on (finger slid off, a system gesture, the controls hidden at the finish): any of those used to leave a control stuck.
+  const st=$('#hlSteer'), sides=[...st.children], ptr=new Map(), padPtr=new Map(), pads=[...$('#hlPads').querySelectorAll('[data-pad]')];
+  const upd=()=>{ let l=0,r=0; ptr.forEach(v=>{ if(v==='l') l=1; else r=1; }); HL.touch.l=l; HL.touch.r=r; sides[0].classList.toggle('on',!!l); sides[1].classList.toggle('on',!!r);
+    pads.forEach(b=>{ const k=b.dataset.pad, on=[...padPtr.values()].includes(k); HL.touch[k]=on?1:0; b.classList.toggle('on',on); }); };
   const side=e=>{ const b=st.getBoundingClientRect(); return e.clientX<b.left+b.width/2?'l':'r'; };
-  st.addEventListener('pointerdown',e=>{ st.setPointerCapture(e.pointerId); ptr.set(e.pointerId,side(e)); upd(); e.preventDefault(); });
+  const grab=(el,e)=>{ try{ el.setPointerCapture(e.pointerId); }catch(x){} };
+  st.addEventListener('pointerdown',e=>{ grab(st,e); ptr.set(e.pointerId,side(e)); upd(); e.preventDefault(); });
   st.addEventListener('pointermove',e=>{ if(ptr.has(e.pointerId)){ ptr.set(e.pointerId,side(e)); upd(); } });
-  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>st.addEventListener(ev,e=>{ ptr.delete(e.pointerId); upd(); }));
   st.addEventListener('contextmenu',e=>e.preventDefault());
-  $('#hlPads').querySelectorAll('[data-pad]').forEach(b=>{ const k=b.dataset.pad, on=v=>e=>{ HL.touch[k]=v; b.classList.toggle('on',!!v); e.preventDefault(); };
-    b.addEventListener('pointerdown',e=>{ b.setPointerCapture(e.pointerId); on(1)(e); }); b.addEventListener('pointerup',on(0)); b.addEventListener('pointercancel',on(0)); b.addEventListener('contextmenu',e=>e.preventDefault()); });
+  pads.forEach(b=>{ b.addEventListener('pointerdown',e=>{ grab(b,e); padPtr.set(e.pointerId,b.dataset.pad); upd(); e.preventDefault(); }); b.addEventListener('contextmenu',e=>e.preventDefault()); });
+  const lift=e=>{ const a=ptr.delete(e.pointerId), b=padPtr.delete(e.pointerId); if(a||b) upd(); };
+  ['pointerup','pointercancel'].forEach(ev=>addEventListener(ev,lift,true));                       // wherever the finger comes up
+  [st,...pads].forEach(el=>el.addEventListener('lostpointercapture',lift));
+  HL.clearInput=()=>{ ptr.clear(); padPtr.clear(); HL.keys={}; upd(); };
+  ['touchend','touchcancel'].forEach(ev=>document.addEventListener(ev,e=>{ if(!e.touches.length&&(ptr.size||padPtr.size)){ ptr.clear(); padPtr.clear(); upd(); } },{capture:true,passive:true}));   // no fingers left on the screen: nothing can be held
+  addEventListener('blur',()=>HL.clearInput()); document.addEventListener('visibilitychange',()=>{ if(document.hidden) HL.clearInput(); });
 }
 $('#tabHeliport').addEventListener('click',e=>{ const b=e.target.closest('[data-hl]'); if(!b) return; const a=b.dataset.hl;
   if(a==='snd'){ hlSndToggle(); return; }
