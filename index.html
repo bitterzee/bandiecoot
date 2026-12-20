@@ -3808,10 +3808,10 @@ const QZ_TWICE='2026-W50';
 function qzRound(d=new Date()){ const wk=weekKey(d), t=new Date(d.getTime()+7*3600*1000), day=(t.getUTCDay()+6)%7; return wk>=QZ_TWICE&&day>=3?wk+'-K':wk; }
 const qzThu=k=>k.endsWith('-K');
 // The subject rotation, kept identical to subjectFor() in api/quiz.mjs so the app can announce the next round's subject.
-const QZ_SUBJ=['Matematika','Fisika','Kimia','Biologi','Sejarah','Geografi','Ekonomi','Sosiologi','Bahasa Indonesia','Bahasa Inggris','PPKn'], QZ_SUBJ2=[...QZ_SUBJ,'Arab Melayu'], QZ_FIXED={'2026-W49':'Arab Melayu'};
+const QZ_SUBJ=['Matematika','Fisika','Kimia','Biologi','Sejarah','Geografi','Ekonomi','Sosiologi','Bahasa Indonesia','Bahasa Inggris','PPKn'], QZ_SUBJ2=[...QZ_SUBJ,'Arab Melayu'], QZ_SUBJ3=[...QZ_SUBJ2,'Seni Musik','Penjaskes','Komputer (TIK)','Akuntansi','Antropologi','Pengetahuan Umum','Budaya Melayu Riau'], QZ_FIXED={'2026-W49':'Arab Melayu','2026-W52':'Matematika'};
 function qzShuffle(a,seed){ let s=seed||1; const r=()=>((s=Math.imul(s^(s>>>15),2246822507)+0x9e3779b9>>>0)/4294967296); for(let i=a.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 function qzSubjectFor(round){ if(QZ_FIXED[round]) return QZ_FIXED[round]; const week=round.slice(0,8), thu=round.endsWith('-K'), [y,w]=week.split('-W').map(Number);
-  const order=qzShuffle([...(week<'2026-W49'?QZ_SUBJ:QZ_SUBJ2)],2004); return order[((y*53+w)+(thu?Math.floor(order.length/2):0))%order.length]; }
+  const order=qzShuffle([...(week<'2026-W49'?QZ_SUBJ:week<'2026-W52'?QZ_SUBJ2:QZ_SUBJ3)],2004); return order[((y*53+w)+(thu?Math.floor(order.length/2):0))%order.length]; }
 // the round after the current one, and the Jakarta date it opens
 function qzNext(){ const now=qzRound(); for(let i=1;i<=7;i++){ const d=new Date(Date.now()+i*864e5), k=qzRound(d); if(k!==now){ const t=new Date(d.getTime()+7*3600*1000); return {key:k,subject:qzSubjectFor(k),day:qzThu(k)?'Kamis':'Senin',date:t.getUTCDate()+' '+BULAN[t.getUTCMonth()]}; } } return null; }
 function weekRange(k){

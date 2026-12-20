@@ -34,12 +34,14 @@ export function roundKey(d = new Date()) {
 // Arab Melayu (Jawi, muatan lokal Riau) joins the mix: first in week 49 of 2026, then in the rotation.
 // Weeks before that keep the original 11-subject cycle, so past quizzes keep their subjects.
 export const SUBJECTS_2 = [...SUBJECTS, 'Arab Melayu'];
-const FIXED = { '2026-W49': 'Arab Melayu' };
+// Seven more subjects join from week 52 of 2026 (that week's Monday round is Matematika by request).
+export const SUBJECTS_3 = [...SUBJECTS_2, 'Seni Musik', 'Penjaskes', 'Komputer (TIK)', 'Akuntansi', 'Antropologi', 'Pengetahuan Umum', 'Budaya Melayu Riau'];
+const FIXED = { '2026-W49': 'Arab Melayu', '2026-W52': 'Matematika' };
 export function subjectFor(round) {
   if (FIXED[round]) return FIXED[round];
   const week = round.slice(0, 8), thu = round.endsWith('-K');
   const [y, w] = week.split('-W').map(Number);
-  const list = week < '2026-W49' ? SUBJECTS : SUBJECTS_2;
+  const list = week < '2026-W49' ? SUBJECTS : week < '2026-W52' ? SUBJECTS_2 : SUBJECTS_3;
   const order = shuffle([...list], 2004);
   // the Thursday round sits half the cycle away, so it never repeats Monday's subject
   return order[((y * 53 + w) + (thu ? Math.floor(order.length / 2) : 0)) % order.length];
@@ -93,6 +95,13 @@ const TOOL = {
 };
 
 const EXTRA = {
+  'Seni Musik': 'Cover SMA music class (notasi balok dan angka, tangga nada, birama, tempo, alat musik daerah and lagu daerah, especially Riau and Sumatera) plus a few on Indonesian and world popular music up to 2004. No questions that need hearing audio.',
+  'Penjaskes': 'Pendidikan Jasmani dan Kesehatan: rules and court/field sizes of school sports (sepak bola, bola voli, bulu tangkis, basket, atletik, senam), basic health and first aid as taught in SMA.',
+  'Komputer (TIK)': 'Computing as SMA students met it around 2001–2004: hardware parts, units (bit, byte, KB/MB), DOS and Windows 98/XP basics, Microsoft Office, early internet (dial-up, email, warnet), simple logic and binary numbers.',
+  'Akuntansi': 'SMA IPS accounting: persamaan dasar akuntansi, debit/kredit, jurnal umum, buku besar, neraca saldo, laporan laba rugi and neraca, with small clean numbers.',
+  'Antropologi': 'SMA antropologi: unsur kebudayaan, sistem kekerabatan, suku bangsa and adat in Indonesia, with some on Melayu Riau and Minangkabau.',
+  'Pengetahuan Umum': 'General knowledge an Indonesian adult who finished SMA in 2004 should know: Indonesia and the world, science, geography, sports and culture, facts that were settled by 2004 or are timeless. Nothing that depends on current events.',
+  'Budaya Melayu Riau': 'Muatan lokal Riau: adat and pakaian Melayu, pantun and Gurindam Dua Belas, Kesultanan Siak, tarian and alat musik (zapin, gambus, kompang), makanan khas, tempat bersejarah in Pekanbaru, Siak and Kepulauan Riau. Only well-established facts.',
   'Arab Melayu': [
     'Arab Melayu here means Malay written in Jawi (Arabic-script) letters, taught in Riau schools as muatan lokal; the friends learned it in Pekanbaru.',
     'Mix question types: read a short word or phrase written in Arab Melayu and pick its Latin spelling; pick the correct Arab Melayu spelling of a Latin word; name a letter (for example nga ڠ, ca چ, nya ڽ, ga ݢ, pa ڤ, va ۏ); and a few on its history or use in Riau (signboards, the Gurindam Dua Belas, Raja Ali Haji).',
