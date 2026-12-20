@@ -887,9 +887,9 @@ body.ktNoScroll{overflow:hidden}
 
   <section id="tabHeliport" hidden>
     <div class="panel">
-      <span class="tape corner">tanah merah · belakang helipad</span>
+      <span class="tape corner" id="hlTape">tanah merah · belakang helipad</span>
       <h2>Balapan di Heliport</h2>
-      <p class="sub">Sirkuit tanah kecil keliling helipad camp. 3 lap, pilih Vitara, Timor atau Kijang. Lawannya hantu kawan-kawan: rekor terbaik mereka ikut jalan di lintasan.</p>
+      <p class="sub" id="hlSub">Sirkuit tanah kecil keliling helipad camp. 3 lap, pilih Vitara, Timor atau Kijang. Lawannya hantu kawan-kawan: rekor terbaik mereka ikut jalan di lintasan.</p>
       <div id="hlAlert"></div>
       <div class="hlWrap" id="hlWrap">
         <canvas id="hlCv"></canvas>
@@ -5252,9 +5252,20 @@ $('#tabKelereng').addEventListener('click',e=>{ const b=e.target.closest('[data-
 // Every finished race is recorded (10 samples a second). Each player's best race is kept with its ghost, and every
 // race you start puts everyone else's best on the track as see-through cars. Nothing is live: you race their ghosts.
 if(!S.heliport) S.heliport={};
-const HL={ready:false,loading:false,state:'menu',track:'bukit',laps:3,only:null,keys:{},touch:{l:0,r:0,g:0,b:0,h:0},raf:0,msg:''};
-const HL_TRACK=[[0,0],[62,0],[86,14],[92,44],[72,66],[42,60],[26,80],[36,106],[16,126],[-26,121],[-47,92],[-41,56],[-62,36],[-52,8],[-26,0]].map(([x,z])=>[x*1.45,z*1.45]);
-HL.C=[22,91]; HL.H=[2,80];   // circuit centre and the helipad, after scaling
+const HL_KANTOR_FROM='2026-W52';
+const hlTrackFor=wk=>wk>=HL_KANTOR_FROM?'kantor':'bukit';
+// ?course=kantor (or bukit) in the address previews a course; preview laps are not saved
+const hlCoursePick=()=>{ const q=(/[?&]course=(kantor|bukit)\b/.exec(location.search)||[])[1], now=hlTrackFor(weekKey()); return {id:q||now,preview:!!q&&q!==now}; };
+const HL={ready:false,loading:false,state:'menu',track:hlCoursePick().id,preview:hlCoursePick().preview,laps:3,only:null,keys:{},touch:{l:0,r:0,g:0,b:0,h:0},raf:0,msg:''};
+const HL_COURSES={
+  bukit:{name:'Sirkuit Heliport',banner:'BALAPAN DI HELIPORT',tape:'tanah merah · belakang helipad',sub:'Sirkuit tanah kecil keliling helipad camp.',asphalt:false,
+    pts:[[0,0],[62,0],[86,14],[92,44],[72,66],[42,60],[26,80],[36,106],[16,126],[-26,121],[-47,92],[-41,56],[-62,36],[-52,8],[-26,0]].map(([x,z])=>[x*1.45,z*1.45]),
+    C:[22,91],H:[2,80],HR:48,clearR:26,roll:[7,3,.6,2.6,7,1.9,1.2,13,.3],crests:[.2,.36,.47,.62,.73,.86],crestH:3.6,crestW:9,grip:1,top:1},
+  kantor:{name:'Keliling Main Office',banner:'KELILING MAIN OFFICE',tape:'aspal mulus · depan main office',sub:'Sirkuit aspal keliling Main Office, lengkap sama polisi tidur raksasa buat lompat.',asphalt:true,
+    pts:[[0,0],[55,0],[105,0],[138,10],[150,38],[132,62],[150,90],[146,128],[118,148],[78,140],[48,152],[8,148],[-28,128],[-38,92],[-22,62],[-40,34],[-30,8]].map(([x,z])=>[x*1.2,z*1.2]),
+    C:[66,91],H:[66,96],HR:66,clearR:60,roll:[2.6,2,.6,1.1,5,1.9,0,1,0],crests:[.1,.3,.5,.68,.86],crestH:3.3,crestW:7.5,grip:1.4,top:1.1}};
+const HL_CO=HL_COURSES[HL.track], HL_TRACK=HL_CO.pts;
+HL.C=HL_CO.C; HL.H=HL_CO.H;   // circuit centre, and the flat ground in the infield (helipad or the office)
 const HL_COLS={Herru:'#3c8cff',Aries:'#2fbf4a',Ferry:'#e2c44c',Fanny:'#ff4fa0',Ari:'#8a4fff',Aldo:'#ff3b3b',Aad:'#ff8a1a'};
 const hlFmt=ms=>!isFinite(ms)?'--:--.-':`${Math.floor(ms/60000)}:${String(Math.floor(ms/1000)%60).padStart(2,'0')}.${Math.floor(ms%1000/100)}`;
 const hlId=n=>`${HL.track}~${n}`;
@@ -5265,13 +5276,15 @@ function hlSpline(){ // closed Catmull-Rom through the control points, sampled e
   const s=[0]; for(let i=1;i<=pts.length;i++){ const a=pts[i-1],b=pts[i%pts.length]; s.push(s[i-1]+Math.hypot(b[0]-a[0],b[1]-a[1])); }
   const tan=pts.map((p,i)=>{ const a=pts[(i-1+pts.length)%pts.length], b=pts[(i+1)%pts.length], dx=b[0]-a[0], dz=b[1]-a[1], l=Math.hypot(dx,dz)||1; return [dx/l,dz/l]; });
   const L=s[pts.length], TAU=Math.PI*2, y=pts.map((_,i)=>{ const u=s[i]/L, d=Math.min(s[i],L-s[i]), w=Math.min(1,Math.max(0,(d-30)/40)), ww=w*w*(3-2*w);
-    let h=7*Math.sin(TAU*3*u+.6)+2.6*Math.sin(TAU*7*u+1.9)+1.2*Math.sin(TAU*13*u+.3);
-    [.2,.36,.47,.62,.73,.86].forEach(c=>{ const k=(s[i]-c*L)/9; h+=3.6*Math.exp(-k*k); });   // jump crests: lift off above ~60 km/h, fly far at full speed
+    const R=HL_CO.roll; let h=R[0]*Math.sin(TAU*R[1]*u+R[2])+R[3]*Math.sin(TAU*R[4]*u+R[5])+R[6]*Math.sin(TAU*R[7]*u+R[8]);
+    HL_CO.crests.forEach(c=>{ const k=(s[i]-c*L)/HL_CO.crestW; h+=HL_CO.crestH*Math.exp(-k*k); });   // jump crests: lift off above ~60 km/h, fly far at full speed
     return h*ww; });
   const sp={pts,s,L,tan,N:pts.length,y}; sp.pud=hlPuddles(sp); return sp;
 }
 // puddles of rain water on the road: same spots for everyone
-function hlPuddles(sp){ const r=klRand(1997), N=sp.N, out=[]; for(let k=0;k<9;k++){ const i=Math.floor((.08+k*.1+r()*.05)*N)%N, t=sp.tan[i], p=sp.pts[i], o=(r()-.5)*2*(HL_W-3.5);
+function hlPuddles(sp){ const r=klRand(1997), N=sp.N, out=[]; for(let k=0;k<9;k++){ let i=Math.floor((.08+k*.1+r()*.05)*N)%N;
+    if(HL_CO.asphalt){ const near=()=>HL_CO.crests.some(c=>{ let d=Math.abs(sp.s[i]-c*sp.L); d=Math.min(d,sp.L-d); return d<34; }); let g=0; while(near()&&g++<8) i=(i+18)%N; }   // keep take-offs and landings dry
+    const t=sp.tan[i], p=sp.pts[i], o=(r()-.5)*2*(HL_W-3.5);
     out.push({i,x:p[0]+t[1]*o,z:p[1]-t[0]*o,r:2.4+r()*1.8}); } return out; }
 // height of the road under a point near sample i, interpolated between samples
 function hlRoadY(i,x,z){ const T=HL.sp, N=T.N, p=T.pts[i], t=T.tan[i], u=(x-p[0])*t[0]+(z-p[1])*t[1], j=(i+(u>=0?1:-1)+N)%N; return T.y[i]+(T.y[j]-T.y[i])*Math.min(1,Math.abs(u)); }
@@ -5285,8 +5298,8 @@ function hlRaw(x,z,stepK){ const sp=HL.sp, N=sp.N; let d=1e9, bi=0; for(let k=0;
   HL._d=d; return ry*(1-w)+(ry*.4+hills+far*far*40)*w; }
 function hlGround(x,z){ const g=HL.gH; if(!g) return hlTerrain(x,z,8); const fx=Math.max(0,Math.min(g.n-1.001,(x-g.x0)/g.cs)), fz=Math.max(0,Math.min(g.n-1.001,(z-g.z0)/g.cs)), i=fx|0, j=fz|0, u=fx-i, v=fz-j, H=g.hgt, n=g.n;
   return (H[j*n+i]*(1-u)+H[j*n+i+1]*u)*(1-v)+(H[(j+1)*n+i]*(1-u)+H[(j+1)*n+i+1]*u)*v; }
-function hlTerrain(x,z,stepK){ const H=HL.H, dh=Math.hypot(x-H[0],z-H[1]); if(dh>48) return hlRaw(x,z,stepK||4);
-  if(HL.padY==null) HL.padY=hlRaw(H[0],H[1],2); const r=hlRaw(x,z,stepK||4), f=Math.min(1,Math.max(0,(48-dh)/20))*Math.min(1,Math.max(0,(HL._d-HL_WALL-4)/10)); return r*(1-f)+HL.padY*f; }   // the pad's flat ground stops short of the road
+function hlTerrain(x,z,stepK){ const H=HL.H, HR=HL_CO.HR, dh=Math.hypot(x-H[0],z-H[1]); if(dh>HR) return hlRaw(x,z,stepK||4);
+  if(HL.padY==null) HL.padY=hlRaw(H[0],H[1],2); const r=hlRaw(x,z,stepK||4), f=Math.min(1,Math.max(0,(HR-dh)/20))*Math.min(1,Math.max(0,(HL._d-HL_WALL-4)/10)); return r*(1-f)+HL.padY*f; }   // the pad's flat ground stops short of the road
 // ---------- simulation (fixed 60 Hz, same on every phone) ----------
 const HL_W=8, HL_WALL=14;
 // three cars, three characters: top/acc on dirt road and on grass, grip, handbrake grip, steering, flight gravity
@@ -5305,12 +5318,12 @@ function hlStep(car,inp,dt){
   let vf=car.vx*fx+car.vz*fz, vr=car.vx*rx+car.vz*rz;
   car.steer+=(inp.s-car.steer)*Math.min(1,dt*(inp.s?16:12));
   const i=hlNear(car), p=T.pts[i], tn=T.tan[i], lat=(car.x-p[0])*tn[1]-(car.z-p[1])*tn[0]; car.off=Math.abs(lat)>HL_W;
-  const K=HL_CARS[car.type]||HL_CARS.vitara, top=car.off?K.oTop:K.top, acc=car.off?K.oAcc:K.acc;
+  const K=HL_CARS[car.type]||HL_CARS.vitara, top=car.off?K.oTop:K.top*HL_CO.top, acc=car.off?K.oAcc:K.acc*HL_CO.top;
   if(!air){ if(inp.g) vf+=acc*(1-Math.max(0,vf)/top)*dt; if(inp.b) vf-=(vf>0?22:9)*dt; } if(vf<-7) vf=-7;
   { const j=(i+1)%T.N, sl=(T.y[j]-T.y[i])/((T.s[i+1]-T.s[i])||1)*(fx*tn[0]+fz*tn[1]); if(!air) vf-=9.8*sl*.55*dt; }   // uphill slows, downhill pulls
   vf-=vf*(car.off?.7:.08)*dt;
   if(!air&&T.pud.some(q=>(q.x-car.x)**2+(q.z-car.z)**2<q.r*q.r)){ car.wet=1; vf-=vf*.35*dt; } else car.wet=Math.max(0,(car.wet||0)-dt*1.6);
-  const grip=(air?1.2:inp.h?K.hb:(car.off?K.oGrip:K.grip))*(1-.8*(car.wet||0)); vr*=Math.max(0,1-grip*dt);                       // dirt: the back steps out easily
+  const grip=(air?1.2:inp.h?K.hb*(HL_CO.asphalt?1.15:1):(car.off?K.oGrip:K.grip*HL_CO.grip))*(1-.8*(car.wet||0)); vr*=Math.max(0,1-grip*dt);                       // dirt: the back steps out easily
   const sp=Math.hypot(vf,vr), yawT=car.steer*(inp.h?K.steer+.6:K.steer)*Math.min(1,Math.abs(vf)/7)*(1-.4*Math.min(1,Math.abs(vf)/50))*Math.sign(vf||1);
   car.w+=((air?yawT*.5:yawT*(1-.45*(car.wet||0)))-car.w)*Math.min(1,dt*(inp.h?4:6)*(1-.6*(car.wet||0))); car.h+=car.w*dt;
   if(inp.h&&sp>6) vf*=1-.35*dt;
@@ -5405,16 +5418,25 @@ function hlWorld(){
     [.3,.42,.58,.7].forEach((u,k)=>{ const gr=c.createLinearGradient(u*w-26,0,u*w+26,0); gr.addColorStop(0,'rgba(70,42,20,0)'); gr.addColorStop(.5,`rgba(70,42,20,${k%3?.32:.22})`); gr.addColorStop(1,'rgba(70,42,20,0)'); c.fillStyle=gr; c.fillRect(u*w-26,0,52,h); });
     for(let i=0;i<60;i++){ c.strokeStyle='rgba(60,36,18,.18)'; c.lineWidth=1+rnd()*2; c.beginPath(); const x=w*.25+rnd()*w*.5; c.moveTo(x,rnd()*h); c.lineTo(x+(rnd()-.5)*20,rnd()*h); c.stroke(); }
     const e=c.createLinearGradient(0,0,w,0); e.addColorStop(0,'rgba(122,154,70,1)'); e.addColorStop(.1,'rgba(122,154,70,0)'); e.addColorStop(.9,'rgba(122,154,70,0)'); e.addColorStop(1,'rgba(122,154,70,1)'); c.fillStyle=e; c.fillRect(0,0,w,h); },1024,1024,1);
+  const tarmac=!HL_CO.asphalt?null:hlTex((c,w,h)=>{ c.fillStyle='#3d3f45'; c.fillRect(0,0,w,h);
+    for(let i=0;i<30000;i++){ const g=rnd(); c.fillStyle=`rgba(${g<.5?'20,20,24':g<.9?'120,122,128':'170,170,170'},${.08+.2*rnd()})`; const r=1+rnd()*2; c.fillRect(rnd()*w,rnd()*h,r,r); }
+    [.36,.64].forEach(u=>{ const gr=c.createLinearGradient(u*w-40,0,u*w+40,0); gr.addColorStop(0,'rgba(15,15,18,0)'); gr.addColorStop(.5,'rgba(15,15,18,.3)'); gr.addColorStop(1,'rgba(15,15,18,0)'); c.fillStyle=gr; c.fillRect(u*w-40,0,80,h); });   // rubbered-in racing lines
+    c.fillStyle='#f4f0e2'; for(let k=0;k<4;k++) c.fillRect(w*.5-5,k*h/4+h*.03,10,h*.12);                                  // dashed centre line
+    const e0=w*.119, e1=w*.881; c.fillRect(e0-4,0,8,h); c.fillRect(e1-4,0,8,h);                                           // edge lines
+    for(let k=0;k<8;k++){ c.fillStyle=k%2?'#f4f0e2':'#d8261c'; c.fillRect(w*.035,k*h/8,e0-4-w*.035,h/8); c.fillRect(e1+4,k*h/8,w*.965-e1-4,h/8); }   // kerbs
+    const e=c.createLinearGradient(0,0,w,0); e.addColorStop(0,'rgba(122,154,70,1)'); e.addColorStop(.035,'rgba(122,154,70,0)'); e.addColorStop(.965,'rgba(122,154,70,0)'); e.addColorStop(1,'rgba(122,154,70,1)'); c.fillStyle=e; c.fillRect(0,0,w,h); },1024,1024,1);
+  if(tarmac) tarmac.anisotropy=4;
   const W=HL_W+2.5, pos=[], uv=[], idx=[];
   for(let i=0;i<=N;i++){ const p=sp.pts[i%N], t=sp.tan[i%N], nx=t[1], nz=-t[0]; pos.push(p[0]+nx*W,sp.y[i%N]+.06,p[1]+nz*W, p[0]-nx*W,sp.y[i%N]+.06,p[1]-nz*W); uv.push(0,sp.s[i]/22,1,sp.s[i]/22); if(i<N) idx.push(2*i,2*i+1,2*i+2,2*i+1,2*i+3,2*i+2); }
   const rg=new T.BufferGeometry(); rg.setAttribute('position',new T.Float32BufferAttribute(pos,3)); rg.setAttribute('uv',new T.Float32BufferAttribute(uv,2)); rg.setIndex(idx); rg.computeVertexNormals();
-  const road=new T.Mesh(rg,new T.MeshStandardMaterial({map:dirt,roughness:1})); road.receiveShadow=true; sc.add(road);
+  const road=new T.Mesh(rg,new T.MeshStandardMaterial({map:tarmac||dirt,roughness:1})); road.receiveShadow=true; sc.add(road);
   { const bp=[], bu=[], bi=[]; for(let i=0;i<=N;i++){ const p=sp.pts[i%N], t=sp.tan[i%N], nx=t[1], nz=-t[0], y=sp.y[i%N];
       for(const sd of [1,-1]) bp.push(p[0]+nx*sd*W,y+.05,p[1]+nz*sd*W, p[0]+nx*sd*(W+3.2),y-3.4,p[1]+nz*sd*(W+3.2));
       bu.push(0,sp.s[i]/22,.15,sp.s[i]/22,1,sp.s[i]/22,.85,sp.s[i]/22);
       if(i<N){ const a=4*i, b=4*(i+1); bi.push(a,b,a+1, b,b+1,a+1, a+2,a+3,b+2, b+2,a+3,b+3); } }
     const bg=new T.BufferGeometry(); bg.setAttribute('position',new T.Float32BufferAttribute(bp,3)); bg.setAttribute('uv',new T.Float32BufferAttribute(bu,2)); bg.setIndex(bi); bg.computeVertexNormals();
-    const bank=new T.Mesh(bg,new T.MeshStandardMaterial({map:dirt,color:'#c9a27a',roughness:1,side:T.DoubleSide})); bank.receiveShadow=true; bank.userData.noLift=bank.userData.noInk=true; sc.add(bank); }
+    const bank=new T.Mesh(bg,new T.MeshStandardMaterial({map:dirt,color:tarmac?'#8f8a7c':'#c9a27a',roughness:1,side:T.DoubleSide})); bank.receiveShadow=true; bank.userData.noLift=bank.userData.noInk=true; sc.add(bank); }
+  if(HL_CO.asphalt) hlJumpMarks();
   // tyre walls on the outside of every corner
   const tyreG=new T.TorusGeometry(.42,.2,6,12); tyreG.rotateX(Math.PI/2);
   const tyres=new T.InstancedMesh(tyreG,new T.MeshStandardMaterial({color:'#1c1c1c',roughness:.9}),1600), band=new T.InstancedMesh(new T.CylinderGeometry(.62,.62,.12,12),new T.MeshStandardMaterial({color:'#ffffff',roughness:.6}),1600), m4=new T.Matrix4(); let nt=0,nb=0;
@@ -5433,6 +5455,7 @@ function hlWorld(){
   [tg,tg2].forEach(geo=>{ const im=new T.InstancedMesh(geo,tuftM,tufts.length); tufts.forEach(([x,z,r,s],i)=>{ const q=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),r); m4.compose(new T.Vector3(x,0,z),q,new T.Vector3(s,s,s)); im.setMatrixAt(i,m4); }); im.receiveShadow=true; im.userData.noInk=true; sc.add(im); });
   // the helipad and its helicopter in the infield
   const H=HL.H;
+  if(HL_CO.asphalt) hlOffice(rnd); else {
   const padT=hlTex((c,w,h)=>{ const r=w/2; c.fillStyle='#a6a39a'; c.beginPath(); c.arc(r,r,r,0,7); c.fill(); for(let i=0;i<3000;i++){ c.fillStyle=`rgba(${rnd()<.5?'0,0,0':'255,255,255'},${.06*rnd()})`; c.fillRect(rnd()*w,rnd()*h,2,2); }
     c.strokeStyle='#f6d35a'; c.lineWidth=18; c.beginPath(); c.arc(r,r,r*.84,0,7); c.stroke(); c.strokeStyle='#fff'; c.lineWidth=6; c.beginPath(); c.arc(r,r,r*.94,0,7); c.stroke();
     c.fillStyle='#fff'; c.fillRect(w*.33,h*.27,w*.09,h*.46); c.fillRect(w*.58,h*.27,w*.09,h*.46); c.fillRect(w*.33,h*.455,w*.34,h*.09); },1024,1024,1); padT.wrapS=padT.wrapT=T.ClampToEdgeWrapping;
@@ -5441,10 +5464,10 @@ function hlWorld(){
     HL.rotor=hlModel('heli_rotor'); HL.rotor.position.set(0,3.55,-.2); heli.add(HL.rotor); HL.tail=hlModel('heli_tail'); HL.tail.position.set(.18,2.9,-6.75); heli.add(HL.tail); }
   const pole=new T.Mesh(new T.CylinderGeometry(.08,.08,7,8),new T.MeshStandardMaterial({color:'#ddd'})); pole.position.set(H[0]-22,3.5,H[1]+6); sc.add(pole);
   const sockT=hlTex((c,w,h)=>{ for(let i=0;i<5;i++){ c.fillStyle=i%2?'#ffffff':'#ff6a1a'; c.fillRect(i*w/5,0,w/5,h); } },128,32,1); sockT.repeat.set(1,1);
-  const sock=new T.Mesh(new T.CylinderGeometry(.6,.25,3.2,14,1,true),new T.MeshStandardMaterial({map:sockT,side:T.DoubleSide})); sock.rotation.z=Math.PI/2; sock.position.set(1.6,0,0); const sg=new T.Group(); sg.add(sock); sg.position.set(H[0]-22,6.6,H[1]+6); sc.add(sg); HL.sock=sg;
+  const sock=new T.Mesh(new T.CylinderGeometry(.6,.25,3.2,14,1,true),new T.MeshStandardMaterial({map:sockT,side:T.DoubleSide})); sock.rotation.z=Math.PI/2; sock.position.set(1.6,0,0); const sg=new T.Group(); sg.add(sock); sg.position.set(H[0]-22,6.6,H[1]+6); sc.add(sg); HL.sock=sg; }
   // trees: rubber trees and palms all around, bushes in between, nothing on the circuit
   const trees=[],palms=[],bushes=[];
-  for(let k=0;k<2600;k++){ const x=C[0]-330+rnd()*660, z=C[1]-330+rnd()*660; if(Math.hypot(x-H[0],z-H[1])<26) continue; if(!hlOffTrack(x,z,HL_WALL+5)) continue;
+  for(let k=0;k<2600;k++){ const x=C[0]-330+rnd()*660, z=C[1]-330+rnd()*660; if(Math.hypot(x-H[0],z-H[1])<HL_CO.clearR) continue; if(!hlOffTrack(x,z,HL_WALL+5)) continue;
     const r=rnd(), near=!hlOffTrack(x,z,70); if(r<.5&&trees.length<420) trees.push({x,z,s:.8+rnd()*.7,r:rnd()*6}); else if(r<.68&&palms.length<160) palms.push({x,z,s:.9+rnd()*.5,r:rnd()*6}); else if(near&&bushes.length<260) bushes.push({x,z,s:.7+rnd()*1.1,r:rnd()*6}); }
   // stage spot: straight ahead at the end of the first straight, outside the first bend, facing the cars driving at it
   let sgI=40; { const ang=(a,b)=>Math.abs(Math.atan2(a[0]*b[1]-a[1]*b[0],a[0]*b[0]+a[1]*b[1])); while(sgI<N/2&&ang(sp.tan[sgI],sp.tan[sgI-30])<.5) sgI++; }
@@ -5474,7 +5497,7 @@ function hlWorld(){
     const bt=hlTex((c,w,h)=>{ c.fillStyle=bcol[k]; c.fillRect(0,0,w,h); c.fillStyle=k===2?'#1d1d1d':'#fff'; c.font=`bold ${h*.52}px Anton, Impact, sans-serif`; c.textAlign='center'; c.fillText(boards[k],w/2,h*.7,w*.92); },1024,128,1); bt.repeat.set(1,1);
     const bd=new T.Mesh(new T.BoxGeometry(12,1.6,.15),[0,1,2,3,4,5].map(f=>f===4||f===5?new T.MeshStandardMaterial({map:bt,roughness:.6}):new T.MeshStandardMaterial({color:'#333'}))); bd.position.set(p[0]+t[1]*sd*(HL_WALL+2.2),1.2,p[1]-t[0]*sd*(HL_WALL+2.2)); bd.rotation.y=Math.atan2(t[0],t[1])+Math.PI/2; bd.castShadow=true; sc.add(bd); }
   // start gantry
-  const ban=hlTex((c,w,h)=>{ const g=c.createLinearGradient(0,0,0,h); g.addColorStop(0,'#e01c2a'); g.addColorStop(1,'#9a0d18'); c.fillStyle=g; c.fillRect(0,0,w,h); c.fillStyle='#f6d35a'; c.fillRect(0,h-12,w,12); c.fillStyle='#fff'; c.font=`bold ${h*.5}px Anton, Impact, sans-serif`; c.textAlign='center'; c.fillText('BALAPAN DI HELIPORT',w/2,h*.64); },1024,128,1); ban.repeat.set(1,1);
+  const ban=hlTex((c,w,h)=>{ const g=c.createLinearGradient(0,0,0,h); g.addColorStop(0,'#e01c2a'); g.addColorStop(1,'#9a0d18'); c.fillStyle=g; c.fillRect(0,0,w,h); c.fillStyle='#f6d35a'; c.fillRect(0,h-12,w,12); c.fillStyle='#fff'; c.font=`bold ${h*.5}px Anton, Impact, sans-serif`; c.textAlign='center'; c.fillText(HL_CO.banner,w/2,h*.64); },1024,128,1); ban.repeat.set(1,1);
   const gnt=new T.Group(), grey=new T.MeshStandardMaterial({color:'#3a3a3a',roughness:.5,metalness:.6}); [-1,1].forEach(sd=>{ const pl=new T.Mesh(new T.BoxGeometry(.5,11.5,.5),grey); pl.position.set(sd*(HL_W+3),5.75,0); pl.castShadow=true; gnt.add(pl); });
   const bn=new T.Mesh(new T.BoxGeometry(HL_W*2+6.5,1.7,.25),new T.MeshStandardMaterial({map:ban,roughness:.6})); bn.position.y=10.8; bn.castShadow=true; gnt.add(bn);   // high enough that the chase camera passes under it gnt.position.set(s0[0],0,s0[1]); gnt.rotation.y=yaw0; sc.add(gnt);
   const chk=hlTex((c,w,h)=>{ const n=10; for(let i=0;i<n;i++) for(let j=0;j<2;j++){ c.fillStyle=(i+j)%2?'#111':'#fff'; c.fillRect(i*w/n,j*h/2,w/n,h/2); } },256,64,1); chk.repeat.set(1,1);
@@ -5484,7 +5507,7 @@ function hlWorld(){
       else { o.position.y+=hlTerrain(o.position.x,o.position.z); o.userData.y0=o.position.y; } }); }
   // puddles: irregular shiny water patches lying on the road surface, with a darker wet rim
   { const wm=new T.MeshStandardMaterial({color:'#2f8be6',emissive:'#1f6fd0',emissiveIntensity:.7,roughness:.08,metalness:0,envMapIntensity:2.5,transparent:true,opacity:.92,depthWrite:false}),
-      rim=new T.MeshStandardMaterial({color:'#6a4626',roughness:.5,transparent:true,opacity:.55,depthWrite:false});
+      rim=new T.MeshStandardMaterial({color:HL_CO.asphalt?'#1c1d22':'#6a4626',roughness:.5,transparent:true,opacity:.55,depthWrite:false});
     sp.pud.forEach((q,k)=>{ const pr=klRand(500+k), sh=[...Array(28)].map(()=>.75+pr()*.35);
       [[rim,1.25,.1],[wm,1,.13]].forEach(([mat,scl,lift])=>{ const pos=[q.x,hlRoadY(q.i,q.x,q.z)+lift,q.z], idx=[];
         for(let a=0;a<28;a++){ const an=a/28*Math.PI*2, rr=q.r*scl*(sh[a]+sh[(a+1)%28])/2, x=q.x+Math.cos(an)*rr, z=q.z+Math.sin(an)*rr*.7;
@@ -5495,10 +5518,47 @@ function hlWorld(){
   { const conv=new Map(); sc.traverse(o=>{ if(!o.isMesh||o.userData.wet) return; const f=m=>{ if(!m||!m.isMeshStandardMaterial) return m; if(!conv.has(m)) conv.set(m,hlToon(m)); return conv.get(m); }; o.material=Array.isArray(o.material)?o.material.map(f):f(o.material); });
     sc.children.filter(o=>!before.has(o)&&o!==ground&&o!==road&&!o.userData.wet&&!o.userData.noInk).forEach(o=>hlInk(o)); }
   // dust puffs (soft sprites) and tyre marks
-  const puff=hlTex((c,w,h)=>{ const g=c.createRadialGradient(w/2,h/2,2,w/2,h/2,w/2); g.addColorStop(0,'rgba(230,200,150,.9)'); g.addColorStop(.5,'rgba(215,180,130,.4)'); g.addColorStop(1,'rgba(215,180,130,0)'); c.fillStyle=g; c.fillRect(0,0,w,h); },64,64,1); puff.repeat.set(1,1);
+  const puff=hlTex((c,w,h)=>{ const g=c.createRadialGradient(w/2,h/2,2,w/2,h/2,w/2); g.addColorStop(0,'rgba(255,255,255,.9)'); g.addColorStop(.5,'rgba(255,255,255,.4)'); g.addColorStop(1,'rgba(255,255,255,0)'); c.fillStyle=g; c.fillRect(0,0,w,h); },64,64,1); puff.repeat.set(1,1);
   HL.dust=[]; for(let i=0;i<56;i++){ const m=new T.Sprite(new T.SpriteMaterial({map:puff,transparent:true,depthWrite:false,opacity:0})); m.visible=false; sc.add(m); HL.dust.push({m,life:0}); }
-  HL.marks=new T.InstancedMesh(new T.PlaneGeometry(.3,.8),new T.MeshBasicMaterial({color:'#5a3a1a',transparent:true,opacity:.38,depthWrite:false}),1400); HL.marks.count=0; HL.markN=0; sc.add(HL.marks);
+  HL.marks=new T.InstancedMesh(new T.PlaneGeometry(.3,.8),new T.MeshBasicMaterial({color:HL_CO.asphalt?'#0c0c0e':'#5a3a1a',transparent:true,opacity:HL_CO.asphalt?.5:.38,depthWrite:false}),1400); HL.marks.count=0; HL.markN=0; sc.add(HL.marks);
 }
+// many coloured boxes as one mesh (one draw call): [x0,x1,y0,y1,z0,z1,colour]
+function hlBoxes(list){ const T=HL.T, pos=[], nor=[], col=[], idx=[], c=new T.Color();
+  list.forEach(([x0,x1,y0,y1,z0,z1,hex])=>{ c.set(hex); const cr=c.r, cg=c.g, cb=c.b;   // vertex colours are linear, like material colours
+    [[[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1],[1,0,0]],[[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],[x0,y0,z0],[-1,0,0]],[[x0,y1,z0],[x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[0,1,0]],
+     [[x0,y0,z1],[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[0,-1,0]],[[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],[x0,y0,z1],[0,0,1]],[[x0,y0,z0],[x0,y1,z0],[x1,y1,z0],[x1,y0,z0],[0,0,-1]]].forEach(f=>{
+      const b=pos.length/3; for(let k=0;k<4;k++){ pos.push(...f[k]); nor.push(...f[4]); col.push(cr,cg,cb); } idx.push(b,b+1,b+2,b,b+2,b+3); }); });
+  const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(pos,3)); g.setAttribute('normal',new T.Float32BufferAttribute(nor,3)); g.setAttribute('color',new T.Float32BufferAttribute(col,3)); g.setIndex(idx);
+  const m=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:.8})); m.castShadow=true; m.receiveShadow=true; return m; }
+// the Main Office in the infield: a long white two-storey block with ribbon windows, a canopy, flagpoles, a parking lot and a lawn sign.
+// Its front faces the start straight (towards -z).
+function hlOffice(rnd){ const T=HL.T, sc=HL.sc, H=HL.H, g=new T.Group(), B=[], WH='#f2efe6', TRIM='#2f5fa8', GL='#27445f', GR='#bdb8aa';
+  B.push([-42,42,0,.5,-12,12,GR],[-41,41,.5,8.2,-11,11,WH],[-42.5,42.5,8.2,8.9,-12.5,12.5,TRIM],[-40,40,8.9,9.3,-10,10,'#d9d5c8']);          // plinth, body, blue fascia, roof
+  for(const y of [2,5.3]) B.push([-40,-6,y,y+1.9,-11.25,-11,GL],[6,40,y,y+1.9,-11.25,-11,GL],[-40,40,y,y+1.9,11,11.25,GL],[-41.25,-41,y,y+1.9,-9,9,GL],[41,41.25,y,y+1.9,-9,9,GL]);   // ribbon windows
+  for(let x=-38;x<=38;x+=6.4) if(Math.abs(x)>7) B.push([x-.25,x+.25,.5,8.2,-11.5,-11,WH],[x-.25,x+.25,.5,8.2,11,11.5,WH]);                    // fins between the bays
+  B.push([-6,6,.5,8.2,-13.5,-11,WH],[-4.5,4.5,.5,5.6,-13.8,-13.5,GL],[-1.4,1.4,.5,3.4,-13.95,-13.8,'#5b7a96'],                               // lobby block, glass front, doors
+         [-9,9,5.8,6.3,-20,-13.5,TRIM],[-8.4,-7.8,.5,5.8,-19.4,-18.8,WH],[7.8,8.4,.5,5.8,-19.4,-18.8,WH],                                   // drop-off canopy on two columns
+         [-7,7,0,.5,-22,-12,GR],[-10,10,9.3,11.6,-3,3,WH],[-10.4,10.4,11.6,12,-3.4,3.4,TRIM]);                                              // steps, lift tower
+  B.push([-38,38,0,.12,-46,-24,'#4a4c52']);                                                                                                // parking lot
+  for(let x=-36;x<=36;x+=3.6) B.push([x-.07,x+.07,.12,.15,-45,-39,'#f4f0e2'],[x-.07,x+.07,.12,.15,-31,-25,'#f4f0e2']);                      // bays
+  for(const x of [-16,-13,-10]) B.push([x-.07,x+.07,0,11,-23.07,-22.93,'#e8e8e8']);                                                         // flagpoles
+  B.push([-27,-17,0,.6,-23.4,-22.6,GR],[-26.6,-17.4,.6,2.6,-23.25,-22.75,TRIM]);                                                           // lawn sign wall
+  const body=hlBoxes(B); g.add(body);
+  const flagT=hlTex((c,w,h)=>{ c.fillStyle='#e0241e'; c.fillRect(0,0,w,h/2); c.fillStyle='#ffffff'; c.fillRect(0,h/2,w,h/2); },64,48,1); flagT.repeat.set(1,1);
+  [-16,-13,-10].forEach((x,k)=>{ const f=new T.Mesh(new T.PlaneGeometry(2.7,1.8),new T.MeshStandardMaterial({map:flagT,side:T.DoubleSide,roughness:.8})); f.position.set(x+1.42,10-k*.0,-23); f.userData.noInk=true; g.add(f); });
+  const signT=hlTex((c,w,h)=>{ c.fillStyle='#2f5fa8'; c.fillRect(0,0,w,h); c.fillStyle='#fff'; c.font=`bold ${h*.56}px Anton, Impact, sans-serif`; c.textAlign='center'; c.textBaseline='middle'; c.fillText('MAIN OFFICE',w/2,h*.56,w*.9); },512,128,1); signT.repeat.set(1,1);
+  const lawn=new T.Mesh(new T.PlaneGeometry(9.2,2),new T.MeshStandardMaterial({map:signT,roughness:.7})); lawn.rotation.y=Math.PI; lawn.position.set(-22,1.6,-23.27); lawn.userData.noInk=true; g.add(lawn);
+  const big=new T.Mesh(new T.PlaneGeometry(13,2.4),new T.MeshStandardMaterial({map:signT,roughness:.7})); big.rotation.y=Math.PI; big.position.set(0,7,-13.52); big.userData.noInk=true; g.add(big);
+  g.position.set(H[0],0,H[1]); sc.add(g);
+  // a few cars in the lot
+  [['kijang',-30.6,-42,0],['timor',-23.4,-42,0],['vitara',-12.6,-28,Math.PI],['timor',16.2,-42,0],['kijang',27,-28,Math.PI]].forEach(([t,x,z,r])=>{ if(!HL.M||!HL.M[t]) return; const c=hlCarMesh(null,1,t); c.position.set(H[0]+x,.12,H[1]+z); c.rotation.y=r; sc.add(c); });
+}
+// yellow-black warning bands painted across the road just before each jump
+function hlJumpMarks(){ const T=HL.T, sp=HL.sp, N=sp.N, tex=hlTex((c,w,h)=>{ c.fillStyle='#ffd60a'; c.fillRect(0,0,w,h); c.fillStyle='#16090c'; for(let x=-h;x<w;x+=h){ c.beginPath(); c.moveTo(x,h); c.lineTo(x+h*.5,h); c.lineTo(x+h*1.5,0); c.lineTo(x+h,0); c.fill(); } },512,64,1); tex.repeat.set(1,1);
+  const pos=[], uv=[], idx=[]; HL_CO.crests.forEach(cr=>{ let i0=0; while(i0<N-1&&sp.s[i0]<cr*sp.L-HL_CO.crestW*1.6) i0++;
+    const b=pos.length/3; for(let k=0;k<=3;k++){ const i=(i0+k)%N, p=sp.pts[i], t=sp.tan[i], nx=t[1], nz=-t[0]; pos.push(p[0]+nx*HL_W,sp.y[i]+.09,p[1]+nz*HL_W, p[0]-nx*HL_W,sp.y[i]+.09,p[1]-nz*HL_W); uv.push(0,k/3,1,k/3); if(k<3) idx.push(b+2*k,b+2*k+1,b+2*k+2,b+2*k+1,b+2*k+3,b+2*k+2); } });
+  const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new T.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals();
+  const m=new T.Mesh(g,new T.MeshStandardMaterial({map:tex,roughness:.9,polygonOffset:true,polygonOffsetFactor:-1})); m.receiveShadow=true; m.userData.noLift=m.userData.noInk=true; HL.sc.add(m); }
 function hlCarMesh(tint,opacity,type){ type=HL_CARS[type]?type:'vitara'; const K=HL_CARS[type]; // the Blender Vitara with four spinning wheels; ghosts are see-through in the player's colour
   const T=HL.T, g=new T.Group(), body=hlModel(type,tint,opacity)||hlModel('vitara',tint,opacity); g.userData.wheels=[];
   if(body){ g.add(body); K.wh.forEach(([x,z])=>{ const piv=new T.Group(), w=hlModel('wheel',null,opacity); w.scale.setScalar(K.ws); piv.position.set(x,.38*K.ws,z); if(x<0) w.rotation.y=Math.PI; piv.add(w); g.add(piv); g.userData.wheels.push({piv,w}); }); }
@@ -5518,6 +5578,7 @@ function hlGhostAt(r,t){ const p=r.ghost.p, n=p.length/4, f=Math.min(n-1,Math.ma
 // ---------- race flow ----------
 function hlStart(only){
   if(!HL.ready) return; HL.only=only||null;
+  if(hlCoursePick().id!==HL.track){ location.reload(); return; }
   HL.sc.children.filter(o=>o.userData.ghost).forEach(o=>HL.sc.remove(o));
   HL.gh=hlGhosts().map(r=>{ const m=hlCarMesh(HL_COLS[r.name]||'#ffffff',.45,r.car); m.add(hlLabel(r.name,HL_COLS[r.name]||'#fff')); m.userData.ghost=true; HL.sc.add(m); return {r,m}; });
   hlSndStart(); HL.st=hlNewCar(); HL.prev=null; HL.camYaw=null; HL.camSnap=true; HL.bump=0; HL.rec=[]; HL.t=-3000; HL.acc=0; HL.last=performance.now(); HL.state='race'; HL.result=null; HL.marks.count=0; HL.markN=0;
@@ -5565,21 +5626,22 @@ function hlSndFrame(c,inp,kmh){ if(!HLS.on||!HLS.bus||!AC) return; if(AC.state!=
   HLS.o1.frequency.setTargetAtTime(f,t,.05); HLS.o2.frequency.setTargetAtTime(f*1.005,t,.05); HLS.o3.frequency.setTargetAtTime(f*.5,t,.05);
   HLS.eF.frequency.setTargetAtTime(500+rpm*1500+thr*400,t,.08); HLS.eG.gain.setTargetAtTime(.1+thr*.12+rpm*.05,t,.08);
   // gravel rumble with speed (louder on grass), tyre scrub when sliding, a whistle of wind in the air
-  const s=Math.min(1,sp/150); HLS.rG.gain.setTargetAtTime(air?0:s*(c.off?.5:.22),t,.1); HLS.rF.frequency.setTargetAtTime(c.off?260:420+s*300,t,.1);
-  HLS.sG.gain.setTargetAtTime(air?0:Math.min(.35,(c.driftNow||0)/120+(c.wet>.5?.15:0)),t,.06); HLS.sF.frequency.setTargetAtTime(c.wet>.5?900:1700,t,.1);
+  const s=Math.min(1,sp/150); HLS.rG.gain.setTargetAtTime(air?0:s*(c.off?.5:HL_CO.asphalt?.1:.22),t,.1); HLS.rF.frequency.setTargetAtTime(c.off?260:420+s*300,t,.1);
+  HLS.sG.gain.setTargetAtTime(air?0:Math.min(.35,(c.driftNow||0)/120+(c.wet>.5?.15:0)),t,.06); HLS.sF.frequency.setTargetAtTime(c.wet>.5?900:HL_CO.asphalt?2600:1700,t,.1);
   HLS.wG.gain.setTargetAtTime(air?.12+s*.1:0,t,.15);
   // one-shot hits
   if(HL.ev==='wall') hlHit(.25,320,'lowpass',.45,90); if(HL.ev==='lap') [784,988].forEach((f,i)=>hlBeep(f,.22,'square',.18,i*.11)); HL.ev=null;
   if((c.land||0)>.2) hlHit(.3+.2*c.land,250,'lowpass',.3+.4*c.land,70);
   if((c.wet||0)>.95&&!HLS.wet&&sp>12) hlHit(.45,1200,'highpass',.35); HLS.wet=(c.wet||0)>.95; }
 const HL_PRIZE=[1000,600,300], HL_PRIZE_FROM='2026-W51';   // points; ×Rp100 = Rp100.000 / 60.000 / 30.000
-function hlWeekBoard(wk){ return Object.values(S.heliport||{}).map(r=>{ const w=r.wk&&r.wk[wk]; if(w) return {name:r.name,ms:w.ms,car:w.car}; if(r.at&&weekKey(new Date(r.at))===wk) return {name:r.name,ms:r.ms,car:r.car}; return null; }).filter(Boolean).sort((a,b)=>a.ms-b.ms); }
+function hlWeekBoard(wk){ return Object.values(S.heliport||{}).filter(r=>r.track===hlTrackFor(wk)).map(r=>{ const w=r.wk&&r.wk[wk]; if(w) return {name:r.name,ms:w.ms,car:w.car}; if(r.at&&weekKey(new Date(r.at))===wk) return {name:r.name,ms:r.ms,car:r.car}; return null; }).filter(Boolean).sort((a,b)=>a.ms-b.ms); }
 function hlPrizes(name){ const now=weekKey(), wks=new Set(); Object.values(S.heliport||{}).forEach(r=>{ Object.keys(r.wk||{}).forEach(k=>wks.add(k)); if(r.at) wks.add(weekKey(new Date(r.at))); });
   return [...wks].filter(k=>k>=HL_PRIZE_FROM&&k<now).sort().map(k=>{ const i=hlWeekBoard(k).findIndex(x=>x.name===name); return i>=0&&i<3?{wk:k,subj:`Balapan Heliport · juara ${i+1}`,heli:i+1,c:HL_PRIZE[i]}:null; }).filter(Boolean); }
 function hlFinish(){ hlSndFinish();
   const me=ME&&ME.name, ms=Math.round(HL.t), car=HL.st, mine=S.heliport[hlId(me)];
   const times=Object.values(S.heliport).filter(r=>r.track===HL.track&&r.name!==me).map(r=>({name:r.name,ms:r.ms})).concat([{name:me||'Kau',ms,me:true}]).sort((a,b)=>a.ms-b.ms);
   const pb=!mine||ms<mine.ms; HL.result={ms,pb,drift:Math.round(car.drift),times,prev:mine&&mine.ms};
+  if(HL.preview){ HL.result.preview=true; HL.state='done'; renderHeliportHud(); return; }
   if(me&&pb){ const beat=Object.values(S.heliport).filter(r=>r.track===HL.track&&r.name!==me&&r.ms>ms&&(!mine||r.ms<=mine.ms)).map(r=>r.name);
     S.heliport[hlId(me)]={track:HL.track,name:me,ms,drift:Math.round(car.drift),car:HL.carType||'vitara',laps:HL.laps,beat,runs:((mine&&mine.runs)||0)+1,at:new Date().toISOString(),ghost:{dt:100,p:HL.rec},wk:(mine&&mine.wk)||{}}; }
   else if(me&&mine){ mine.runs=(mine.runs||0)+1; }
@@ -5621,7 +5683,7 @@ function hlLoop(){
     const q=R.clone().multiplyScalar(a).addScaledVector(U,b).addScaledVector(D,c3); HL.sun.target.position.copy(q); HL.sun.position.copy(q).addScaledVector(D,120); HL.sun.target.updateMatrixWorld(); }
   // dust and tyre marks while sliding
   const splash=c.wet>.6&&spd>5;
-  if(HL.state==='race'&&HL.t>0&&!c.air&&(splash||c.driftNow>0||(c.off&&Math.hypot(c.vx,c.vz)>6))){ for(let n=0;n<(splash?2:1)&&(HL.fr&1);n++){ const d=HL.dust.find(p=>p.life<=0); if(!d) break; const sd=n%2?.8:-.8; d.life=1; d.m.visible=true; d.m.material.color.set(splash?'#bfe3ff':'#ffffff'); d.vy=splash?3+Math.random()*3:1.2; d.m.position.set(rx-Math.sin(rh)*1.6+Math.cos(rh)*sd,ry+.4,rz-Math.cos(rh)*1.6-Math.sin(rh)*sd); d.vx=-c.vx*.12+(Math.random()-.5)*2; d.vz=-c.vz*.12+(Math.random()-.5)*2; }
+  if(HL.state==='race'&&HL.t>0&&!c.air&&(splash||c.driftNow>(HL_CO.asphalt?14:0)||(c.off&&Math.hypot(c.vx,c.vz)>6))){ for(let n=0;n<(splash?2:1)&&(HL.fr&1);n++){ const d=HL.dust.find(p=>p.life<=0); if(!d) break; const sd=n%2?.8:-.8; d.life=1; d.m.visible=true; d.m.material.color.set(splash?'#bfe3ff':HL_CO.asphalt&&!c.off?'#f0f0f0':'#e6c896'); d.vy=splash?3+Math.random()*3:1.2; d.m.position.set(rx-Math.sin(rh)*1.6+Math.cos(rh)*sd,ry+.4,rz-Math.cos(rh)*1.6-Math.sin(rh)*sd); d.vx=-c.vx*.12+(Math.random()-.5)*2; d.vz=-c.vz*.12+(Math.random()-.5)*2; }
     if(c.driftNow>0){ const m4=new T.Matrix4(), q=new T.Quaternion().setFromEuler(new T.Euler(-Math.PI/2,0,c.h,'YXZ')); [[.86,-1.3],[-.86,-1.3]].forEach(([ox,oz])=>{ const x=c.x+Math.cos(c.h)*ox+Math.sin(c.h)*oz, z=c.z-Math.sin(c.h)*ox+Math.cos(c.h)*oz;
       m4.compose(new T.Vector3(x,hlRoadY(c.idx,x,z)+.1,z),q,new T.Vector3(1,1,1)); HL.marks.setMatrixAt(HL.markN%1400,m4); HL.markN++; }); HL.marks.count=Math.min(1400,HL.markN); HL.marks.instanceMatrix.needsUpdate=true; } }
   HL.dust.forEach(d=>{ if(d.life<=0) return; d.life-=el/1400; d.m.position.x+=d.vx*el/1000; d.m.position.z+=d.vz*el/1000; d.vy=(d.vy??1.2)-(d.m.material.color.b>d.m.material.color.r?9:0)*el/1000; d.m.position.y+=el/1000*d.vy; const s=1+(1-d.life)*3; d.m.scale.set(s,s,s); d.m.material.opacity=.55*d.life; if(d.life<=0) d.m.visible=false; });
@@ -5665,7 +5727,7 @@ function renderHeliportHud(){
   const box=$('#hlOver'); if(!box) return;
   if(HL.state==='done'&&HL.result){ const r=HL.result, me=ME&&ME.name;
     const txt=`🏁 Balapan di Heliport\n${hlBoard().map((x,i)=>`${i===0?'👑':(i+1)+'.'} ${x.name} ${hlFmt(x.ms)}`).join('\n')}\nbandiecoot.vercel.app/#heliport`;
-    box.innerHTML=`<div class="hlRes"><div class="hlResT">${r.pb?'REKOR BARU!':'FINISH'}</div><div class="hlResTime">${hlFmt(r.ms)}</div>
+    box.innerHTML=`<div class="hlRes"><div class="hlResT">${r.preview?'MODE COBA':r.pb?'REKOR BARU!':'FINISH'}</div><div class="hlResTime">${hlFmt(r.ms)}</div>
       <div class="hint" style="color:#ddd">${r.prev?`Rekor lama ${hlFmt(r.prev)} · `:''}Drift ${r.drift} poin</div>
       <table class="qzTbl hlTbl">${r.times.map((x,i)=>`<tr class="${x.me?'me':''}"><td>${i+1}. ${esc(x.name)}</td><td>${hlFmt(x.ms)}</td></tr>`).join('')}</table>
       <div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap"><button class="small" data-hl="again">Ulang</button><button class="small" data-hl="exit">Keluar</button>${qzWaBtn(txt,'Pamer ke WA')}</div></div>`;
@@ -5682,7 +5744,8 @@ function renderHeliport(){
     $('#hlPrize').innerHTML=`<div class="qzH3">🏆 Hadiah Minggu Ini</div><p class="hint" style="margin:0 0 6px">Waktu terbaik kau minggu ini (Senin–Minggu) yang dihitung. Ditutup Minggu 23:59 WIB, uangnya langsung masuk saldo Suzuya: 🥇 ${suzRp(HL_PRIZE[0])} · 🥈 ${suzRp(HL_PRIZE[1])} · 🥉 ${suzRp(HL_PRIZE[2])}.</p>
       <table class="qzTbl">${wb.length?wb.map((r,i)=>`<tr class="${r.name===me?'me':''}"><td>${i<3?['🥇','🥈','🥉'][i]:i+1+'.'} <span style="color:${HL_COLS[r.name]||'inherit'}">●</span> ${esc(r.name)} <small class="hint">${(HL_CARS[r.car]||HL_CARS.vitara).name}</small></td><td>${hlFmt(r.ms)}${i<3?`<br><small class="hint">${suzRp(HL_PRIZE[i])}</small>`:''}</td></tr>`).join(''):'<tr><td class="no">Belum ada yang balapan minggu ini. Hadiahnya masih nganggur.</td></tr>'}</table>
       ${lb.length&&last>=HL_PRIZE_FROM?`<p class="hint" style="margin:6px 0 0">Minggu lalu: ${lb.map((r,i)=>`${['🥇','🥈','🥉'][i]} ${esc(r.name)}`).join(' · ')}</p>`:''}`; }
-  $('#hlBoard').innerHTML=`<div class="qzH3">Rekor ${HL.laps} lap</div><table class="qzTbl">${b.length?b.map((r,i)=>`<tr class="${r.name===me?'me':''}"><td>${i===0?'👑':i+1+'.'} <span style="color:${HL_COLS[r.name]||'inherit'}">●</span> ${esc(r.name)}<br><small class="hint">${(HL_CARS[r.car]||HL_CARS.vitara).name} · drift ${r.drift||0} · ${r.runs||1}× main</small></td><td>${hlFmt(r.ms)}${r.name!==me?`<br><button class="small" data-hl="chase" data-n="${esc(r.name)}">Kejar</button>`:''}</td></tr>`).join(''):'<tr><td class="no">Belum ada rekor. Jadi yang pertama.</td></tr>'}</table>`;
+  $('#hlTape').textContent=HL_CO.tape; $('#hlSub').textContent=`${HL_CO.sub} 3 lap, pilih Vitara, Timor atau Kijang. Lawannya hantu kawan-kawan: rekor terbaik mereka ikut jalan di lintasan.${HL.preview?' (Mode coba: waktu kau nggak disimpan.)':''}`;
+  $('#hlBoard').innerHTML=`<div class="qzH3">Rekor ${HL.laps} lap · ${HL_CO.name}</div><table class="qzTbl">${b.length?b.map((r,i)=>`<tr class="${r.name===me?'me':''}"><td>${i===0?'👑':i+1+'.'} <span style="color:${HL_COLS[r.name]||'inherit'}">●</span> ${esc(r.name)}<br><small class="hint">${(HL_CARS[r.car]||HL_CARS.vitara).name} · drift ${r.drift||0} · ${r.runs||1}× main</small></td><td>${hlFmt(r.ms)}${r.name!==me?`<br><button class="small" data-hl="chase" data-n="${esc(r.name)}">Kejar</button>`:''}</td></tr>`).join(''):'<tr><td class="no">Belum ada rekor. Jadi yang pertama.</td></tr>'}</table>`;
   { const cur=HL.carType||hlCarType(), col={vitara:'#c8141e',timor:'#1f4fb0',kijang:'#8f9499'}, bar=v=>`<span class="bar"><span style="width:${v*20}%"></span></span>`;
     $('#hlGarage').innerHTML=Object.entries(HL_CARS).map(([k,c])=>`<button class="hlCarBtn ${k===cur?'on':''}" data-hl="car" data-car="${k}"><b><i style="background:${col[k]}"></i>${c.name}</b>
       <small>Laju ${bar(c.stat[0])}</small><small>Tarikan ${bar(c.stat[1])}</small><small>Rumput ${bar(c.stat[2])}</small><small>Cengkeram ${bar(c.stat[3])}</small></button>`).join('')+`<p class="hint" style="grid-column:1/-1;margin:2px 0 0">${HL_CARS[cur].desc}</p>`; }
