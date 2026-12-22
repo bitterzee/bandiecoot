@@ -7,6 +7,7 @@
 // The app saves the reply into the shared items table (coll 'atelier'), so everyone sees it.
 // Needs ANTHROPIC_API_KEY (Vercel → Settings → Environment Variables). Optional: ATELIER_MODEL.
 
+import { apiKey, keyHint } from './_key.mjs';
 export const config = { maxDuration: 60 };
 
 const SB = 'https://meagwjmfqhdcigqodaas.supabase.co';
@@ -70,7 +71,7 @@ export default async function handler(req, res) {
 
   const who = await fetch(`${SB}/rest/v1/rpc/whoami`, { method: 'POST', headers: H, body: '{}' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   if (!who?.member) return res.status(403).json({ error: 'Cuma buat 7 orang Bandiecoot.' });
-  if (!process.env.ANTHROPIC_API_KEY) return res.status(503).json({ error: 'Atelier belum buka: ANTHROPIC_API_KEY belum diisi di Vercel.' });
+  if (!apiKey()) return res.status(503).json({ error: 'Atelier belum buka: ANTHROPIC_API_KEY belum diisi di Vercel.' });
 
   const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
   const title = String(body.title || '').trim().slice(0, 80) || 'Merch Bandiecoot';
@@ -98,10 +99,10 @@ export default async function handler(req, res) {
     try {
       const r = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST', signal: ctl.signal,
-        headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+        headers: { 'x-api-key': apiKey(), 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
         body: JSON.stringify({ model, max_tokens: 3000, system: SYSTEM, tools: [TOOL], tool_choice: { type: 'tool', name: TOOL.name }, messages: [{ role: 'user', content: user }] }),
       });
-      if (!r.ok) { why = `Claude ${r.status} (${model}): ${(await r.text()).slice(0, 160)}`; console.error('atelier', why); continue; }
+      if (!r.ok) { why = `Claude ${r.status} (${model}): ${(await r.text()).slice(0, 160)}${r.status === 401 ? ` · ${keyHint()}` : ''}`; console.error('atelier', why); continue; }
       const j = await r.json();
       const call = (j.content || []).find((c) => c.type === 'tool_use' && c.name === TOOL.name);
       const text = String(call?.input?.text || '').trim().slice(0, mode === 'brief' ? 2400 : 1200);

@@ -6,6 +6,7 @@
 // POST { prompt, bike } with the person's Supabase session as Bearer token → { bike, caption }
 // Needs ANTHROPIC_API_KEY (Vercel → Settings → Environment Variables). Optional: BIKE_MODEL.
 
+import { apiKey, keyHint } from './_key.mjs';
 export const config = { maxDuration: 30 };
 
 const SB = 'https://meagwjmfqhdcigqodaas.supabase.co';
@@ -94,7 +95,7 @@ export default async function handler(req, res) {
   const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
   const prompt = String(body.prompt || '').trim().slice(0, 200);
   if (!prompt) return res.status(400).json({ error: 'Mau modif apa?' });
-  if (!process.env.ANTHROPIC_API_KEY) return res.status(503).json({ error: 'Bengkel belum buka: ANTHROPIC_API_KEY belum diisi di Vercel.' });
+  if (!apiKey()) return res.status(503).json({ error: 'Bengkel belum buka: ANTHROPIC_API_KEY belum diisi di Vercel.' });
 
   const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
   const cr = await fetch(`${SB}/rest/v1/bike_log?select=id&created_at=gte.${encodeURIComponent(since)}`, { headers: { ...H, Prefer: 'count=exact', Range: '0-0' } }).catch(() => null);
@@ -105,7 +106,7 @@ export default async function handler(req, res) {
   try {
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
-      headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      headers: { 'x-api-key': apiKey(), 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
       body: JSON.stringify({
         model: process.env.BIKE_MODEL || 'claude-haiku-5-5',
         max_tokens: 600,

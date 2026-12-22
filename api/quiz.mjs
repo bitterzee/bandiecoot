@@ -6,6 +6,7 @@
 // POST { week } with the person's Supabase session as Bearer token → { quiz }
 // Needs ANTHROPIC_API_KEY. Optional: QUIZ_MODEL.
 
+import { apiKey, keyHint } from './_key.mjs';
 export const config = { maxDuration: 60 };
 
 const SB = 'https://meagwjmfqhdcigqodaas.supabase.co';
@@ -138,7 +139,7 @@ export default async function handler(req, res) {
   const week = roundKey();
   const have = await stored(H, week);
   if (have) return res.status(200).json({ quiz: have });
-  if (!process.env.ANTHROPIC_API_KEY) return res.status(503).json({ error: 'Kuis belum bisa dibuat: ANTHROPIC_API_KEY belum diisi di Vercel.' });
+  if (!apiKey()) return res.status(503).json({ error: 'Kuis belum bisa dibuat: ANTHROPIC_API_KEY belum diisi di Vercel.' });
 
   const subject = subjectFor(week);
   try {
@@ -152,14 +153,14 @@ export default async function handler(req, res) {
       try {
         const r = await fetch('https://api.anthropic.com/v1/messages', {
           method: 'POST', signal: ctl.signal,
-          headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+          headers: { 'x-api-key': apiKey(), 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
           body: JSON.stringify({
             model, max_tokens: 3500, system: system(subject),
             tools: [TOOL], tool_choice: { type: 'tool', name: TOOL.name },
             messages: [{ role: 'user', content: `Quiz for round ${week}. Subject: ${subject}.` }],
           }),
         });
-        if (!r.ok) { why = `Claude ${r.status} (${model}): ${(await r.text()).slice(0, 160)}`; console.error('quiz', why); continue; }
+        if (!r.ok) { why = `Claude ${r.status} (${model}): ${(await r.text()).slice(0, 160)}${r.status === 401 ? ` · ${keyHint()}` : ''}`; console.error('quiz', why); continue; }
         const j = await r.json();
         const call = (j.content || []).find((c) => c.type === 'tool_use' && c.name === TOOL.name);
         quiz = cleanQuiz(call?.input, week, subject);
