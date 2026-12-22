@@ -522,7 +522,9 @@ body.dbOn{overflow:hidden}
 .atCard small{display:block;font-size:11px;color:#7a7466;margin-top:3px}
 .atHead{display:flex;align-items:center;gap:10px;margin:0 0 8px}.atHead b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:20px;letter-spacing:.5px;text-transform:uppercase;color:var(--navy);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cm.ai{align-self:flex-start;max-width:92%;background:#eef0ff;border-color:var(--navy);box-shadow:3px 3px 0 var(--navy)}.cm.ai b{color:#c8141e}
-.cm.ai img{display:block;width:100%;max-width:300px;margin:8px 0 2px;background:#fff;border:2px solid var(--ink)}
+.cm.ai img{display:block;width:100%;margin:8px 0 2px;background:#fff;border:2px solid var(--ink);cursor:zoom-in}
+.atZoom{position:fixed;inset:0;z-index:90;background:rgba(22,9,12,.88);display:flex;align-items:center;justify-content:center;padding:10px;cursor:zoom-out}
+.atZoom img{max-width:100%;max-height:100%;background:#fff;border:3px solid #f4f0e2}
 .cm.wait{font-style:italic;color:#7a7466}
 .atAsk{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.atAsk .ask{background:var(--navy);color:var(--mustard)}
 .atChips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
@@ -4001,16 +4003,16 @@ function renderAtelier(){
   if(!$('#atLog')){ body.innerHTML=`<div class="atHead"><button class="small" data-at="back">← Topik</button><b>${esc(th.title)}</b></div>
       <div class="chatLog" id="atLog"></div>
       <div class="chatIn"><textarea id="atText" maxlength="800" rows="1" placeholder="Ide kau apa?"></textarea><button data-at="send" style="height:46px">Kirim</button></div>
-      <div class="atAsk"><button class="ask" data-at="ask">✨ Tanya Claude</button><button class="small" data-at="brief">📋 Jadikan brief</button></div>
-      <p class="hint" style="margin:8px 0 0">Claude cuma jawab kalau dipanggil, dan jawabannya kelihatan sama semua. Ketik @claude di pesan juga bisa.</p>`; AT.drawn=false; }
+      <div class="atAsk"><button class="ask" data-at="ask">✨ Tanya Claude</button><button class="ask" data-at="sketch" style="background:#e0241e;color:#fff">🎨 Gambar desain</button><button class="small" data-at="brief">📋 Jadikan brief</button></div>
+      <p class="hint" style="margin:8px 0 0">Claude cuma jawab kalau dipanggil, dan jawabannya kelihatan sama semua. Ketik @claude di pesan juga bisa. Gambar desain bikin mockup dari obrolan; ketuk gambarnya buat diperbesar.</p>`; AT.drawn=false; }
   const log=$('#atLog'), atBottom=log.scrollHeight-log.scrollTop-log.clientHeight<80; let h='', day='';
   if(!ms.length) h=`<div class="cday" style="margin:auto">Masih kosong. Lempar ide pertama.</div>`;
   ms.forEach(m=>{ const d=new Date(m.at), dk=d.toDateString(); if(dk!==day){ day=dk; h+=`<div class="cday">${chatDay(d)}</div>`; }
-    if(m.ai) h+=`<div class="cm ai"><b>Claude · fasilitator${m.brief?' · brief':''}</b>${esc(m.t)}${m.svg?`<img alt="Sketsa dari Claude" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(m.svg)}">`:''}<small>dipanggil ${esc(m.by===me?'kau':m.by)} · ${hhmm(d)}</small></div>`;
+    if(m.ai) h+=`<div class="cm ai"><b>Claude · fasilitator${m.brief?' · brief':m.sk?' · sketsa':''}</b>${esc(m.t)}${m.svg?`<img alt="Sketsa dari Claude" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(m.svg)}">`:''}<small>dipanggil ${esc(m.by===me?'kau':m.by)} · ${hhmm(d)}</small></div>`;
     else h+=`<div class="cm ${m.by===me?'me':''}">${m.by===me?'':`<b>${esc(m.by)}</b>`}${esc(m.t)}<small>${hhmm(d)}</small></div>`; });
   if(AT.busy) h+=`<div class="cm ai wait"><b>Claude · fasilitator</b>lagi baca obrolan kalian…</div>`;
   log.innerHTML=h; if(atBottom||!AT.drawn||AT.busy) log.scrollTop=log.scrollHeight; AT.drawn=true;
-  document.querySelectorAll('#atBody [data-at="ask"],#atBody [data-at="brief"]').forEach(b=>b.disabled=AT.busy);
+  document.querySelectorAll('#atBody [data-at="ask"],#atBody [data-at="brief"],#atBody [data-at="sketch"]').forEach(b=>b.disabled=AT.busy);
 }
 async function atAsk(mode){
   if(AT.busy||!AT.th) return; const th=S.atelier[AT.th], msg=$('#atMsg'); msg.textContent='';
@@ -4023,7 +4025,7 @@ async function atAsk(mode){
       body:JSON.stringify({title:th.title,mode,messages:ms.slice(-40).map(m=>({by:m.by,t:m.t,ai:!!m.ai}))})});
     const j=await r.json().catch(()=>({error:'Claude lagi error.'}));
     if(!r.ok) throw new Error(j.error||('HTTP '+r.status));
-    const o={k:'m',th:thId,by:chatMe(),at:new Date().toISOString(),t:String(j.text||'').slice(0,2400),ai:1}; if(j.svg) o.svg=String(j.svg).slice(0,12000); if(mode==='brief') o.brief=1;
+    const o={k:'m',th:thId,by:chatMe(),at:new Date().toISOString(),t:String(j.text||'').slice(0,2400),ai:1}; if(j.svg) o.svg=String(j.svg).slice(0,16000); if(mode==='brief') o.brief=1; if(mode==='sketch') o.sk=1; if(mode==='sketch'&&!j.svg) msg.textContent='Claude jawab, tapi gambarnya nggak jadi. Coba tekan Gambar desain sekali lagi.';
     S.atelier[atId('m')]=o; save();
   }catch(e){ msg.textContent=e.message; }
   AT.busy=false; if(curTab()==='atelier') renderAtelier();
@@ -4036,7 +4038,9 @@ $('#atBody').addEventListener('click',e=>{ const b=e.target.closest('[data-at]')
   else if(a==='back'){ AT.th=null; $('#atBody').innerHTML=''; renderAtelier(); }
   else if(a==='send'){ if(atSend()) atAsk('ask'); }
   else if(a==='ask'){ atSend(); atAsk('ask'); }
-  else if(a==='brief'){ atSend(); atAsk('brief'); } });
+  else if(a==='brief'){ atSend(); atAsk('brief'); }
+  else if(a==='sketch'){ atSend(); atAsk('sketch'); } });
+$('#atBody').addEventListener('click',e=>{ const im=e.target.closest('.cm.ai img'); if(!im) return; const z=document.createElement('div'); z.className='atZoom'; z.innerHTML=`<img alt="" src="${im.src}">`; z.onclick=()=>z.remove(); document.body.appendChild(z); });
 $('#atBody').addEventListener('input',e=>{ const t=e.target; if(t.tagName==='TEXTAREA'){ t.style.height=''; t.style.height=Math.min(120,t.scrollHeight)+'px'; } });
 
 /* =================== DEBOK: every man for himself, one tennis ball. Get hit and you're the thrower. =================== */
