@@ -6,7 +6,7 @@
 // POST { prompt, bike } with the person's Supabase session as Bearer token → { bike, caption }
 // Needs ANTHROPIC_API_KEY (Vercel → Settings → Environment Variables). Optional: BIKE_MODEL.
 
-import { apiKey, keyHint } from './_key.mjs';
+import { apiKey, keyHint, claudeFetch } from './_key.mjs';
 export const config = { maxDuration: 30 };
 
 const SB = 'https://meagwjmfqhdcigqodaas.supabase.co';
@@ -104,7 +104,7 @@ export default async function handler(req, res) {
 
   const bike = cleanBike(body.bike);
   try {
-    const r = await fetch('https://api.anthropic.com/v1/messages', {
+    const r = await claudeFetch({
       method: 'POST',
       headers: { 'x-api-key': apiKey(), 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
       body: JSON.stringify({

@@ -6,7 +6,7 @@
 // POST { week } with the person's Supabase session as Bearer token → { quiz }
 // Needs ANTHROPIC_API_KEY. Optional: QUIZ_MODEL.
 
-import { apiKey, keyHint } from './_key.mjs';
+import { apiKey, keyHint, claudeFetch } from './_key.mjs';
 export const config = { maxDuration: 60 };
 
 const SB = 'https://meagwjmfqhdcigqodaas.supabase.co';
@@ -151,7 +151,7 @@ export default async function handler(req, res) {
       if (quiz || Date.now() - started > 25000) break;
       const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 50000 - (Date.now() - started));
       try {
-        const r = await fetch('https://api.anthropic.com/v1/messages', {
+        const r = await claudeFetch({
           method: 'POST', signal: ctl.signal,
           headers: { 'x-api-key': apiKey(), 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
           body: JSON.stringify({
