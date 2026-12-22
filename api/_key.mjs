@@ -1,24 +1,32 @@
-// The Anthropic key from Vercel's settings, cleaned of what a phone paste tends to add (spaces, a line break, quotes).
-export function apiKey() {
-  return String(process.env.ANTHROPIC_API_KEY || '').replace(/[\s\u200b\ufeff]+/g, '').replace(/^["']+|["']+$/g, '');
-}
-/** A harmless description of the key for error messages: its length and its two ends, the way the Anthropic console shows a key. */
-export function keyHint() {
-  const raw = String(process.env.ANTHROPIC_API_KEY || ''), k = apiKey();
-  if (!k) return 'kunci kosong';
-  return `kunci ${k.length} huruf, ${k.slice(0, 13)}…${k.slice(-4)}${raw !== k ? ', ada spasi/kutip yang dibuang' : ''}${k.startsWith('sk-ant-') ? '' : ', TIDAK diawali sk-ant-'}`;
-}
+// The Anthropic key from Vercel's settings. The app's variable is ANTHROPIC_API_KEY; newer keys were also saved in
+// Vercel under the names "bandiecoot" and "Anthropic", so those are read too and the first one Anthropic accepts is used.
+const clean = (v) => String(v || '').replace(/[\s\u200b\ufeff]+/g, '').replace(/^["']+|["']+$/g, '');
+const NAMES = ['ANTHROPIC_API_KEY', 'bandiecoot', 'BANDIECOOT', 'Anthropic', 'ANTHROPIC'];
+const keys = () => NAMES.map((n) => ({ n, k: clean(process.env[n]) })).filter((x) => x.k.startsWith('sk-ant-'));
+let good = null;   // the name that worked last time, remembered while this server instance lives
 
-/**
- * Calls the Messages API. Standard keys (sk-ant-api…) go in the x-api-key header. If a different kind of
- * sk-ant- credential is rejected there, it is tried once more as a Bearer token before giving up.
- */
+export function apiKey() {
+  const all = keys();
+  return (all.find((x) => x.n === good) || all[0] || { k: '' }).k;
+}
+/** A harmless description of the keys for error messages: which variable, its length and its two ends. */
+export function keyHint() {
+  const all = keys();
+  return all.length ? all.map((x) => `${x.n}: ${x.k.length} huruf, ${x.k.slice(0, 13)}…${x.k.slice(-4)}`).join(' | ') : 'tidak ada kunci sk-ant- di Vercel';
+}
+/** Calls the Messages API, trying each stored key (as x-api-key, then as a Bearer token) until one is accepted. */
 export async function claudeFetch(opts) {
-  const url = 'https://api.anthropic.com/v1/messages';
-  const r = await fetch(url, opts);
-  if (r.status !== 401 || apiKey().startsWith('sk-ant-api')) return r;
-  const headers = { ...opts.headers, Authorization: `Bearer ${apiKey()}` };
-  delete headers['x-api-key'];
-  const r2 = await fetch(url, { ...opts, headers });
-  return r2.status === 401 ? r : r2;
+  const url = 'https://api.anthropic.com/v1/messages', all = keys();
+  all.sort((a, b) => (b.n === good) - (a.n === good));
+  let last = null;
+  for (const { n, k } of all) {
+    const base = { ...opts.headers }; delete base['x-api-key'];
+    for (const auth of [{ 'x-api-key': k }, { Authorization: `Bearer ${k}` }]) {
+      if (auth.Authorization && k.startsWith('sk-ant-api')) continue;
+      const r = await fetch(url, { ...opts, headers: { ...base, ...auth } });
+      if (r.status !== 401) { good = n; return r; }
+      last = r;
+    }
+  }
+  return last || new Response(JSON.stringify({ error: { message: 'no API key set' } }), { status: 401 });
 }
