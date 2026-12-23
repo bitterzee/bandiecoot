@@ -5322,7 +5322,8 @@ function klSettle(){
   renderKelerengInfo();
 }
 function klFinish(){
-  const st=KL.st, me=ME&&ME.name; if(st.mode!=='harian'||!me) return;
+  const st=KL.st, me=ME&&ME.name; if(st.mode!=='harian') return;
+  if(!me){ KL.msg+=' (Kau belum masuk, jadi hasil ini nggak masuk papan.)'; return; }
   const id=klId(st.day,me); if(S.kelereng[id]) return;
   S.kelereng[id]={day:st.day,name:me,score:st.won,dead:st.dead,shots:st.log,at:new Date().toISOString()}; save();
 }
@@ -5387,10 +5388,14 @@ function renderKelerengBoard(){
 }
 function renderKelereng(){
   const me=ME&&ME.name, day=klDay(), mine=me&&S.kelereng[klId(day,me)];
-  if(!KL.st||(KL.st.mode==='harian'&&(KL.st.day!==day||(mine&&!KL.st.over)))) klNew(mine?'latihan':'harian');
+  // A new day always starts a fresh daily round. Before, an app left open in practice mode stayed in practice the next day,
+  // so that day's game never reached the board.
+  const st0=KL.st, stale=!st0||st0.day!==day||(st0.mode==='harian'&&mine&&!st0.over)||(st0.mode==='latihan'&&!mine&&!st0.moving);
+  if(stale) klNew(mine?'latihan':'harian');
   $('#klMode').innerHTML=mine&&KL.st.mode==='latihan'?'Jatah harian sudah dipakai. Ini latihan, nggak masuk papan.':KL.st.mode==='harian'?'Ronde harian: hasilnya masuk papan. Satu kali sehari.':'Latihan: nggak masuk papan.';
   klBind(); renderKelerengInfo(); if(!KL.raf) KL.raf=requestAnimationFrame(klLoop);
 }
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&curTab()==='kelereng') renderKelereng(); });   // coming back to an app left open: re-check the day
 $('#tabKelereng').addEventListener('click',e=>{ const b=e.target.closest('[data-kl]'); if(!b) return; if(b.dataset.kl==='latihan'){ klNew('latihan'); renderKelereng(); } });
 
 // ===== BALAPAN DI HELIPORT: a small dirt circuit around the camp helipad, drift and race friends' ghosts =====
